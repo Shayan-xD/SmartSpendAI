@@ -1,6 +1,8 @@
 <div align="center">
 
-# 💸 SmartSpend AI
+<img src="Design/logo/smartspend-mark.svg" alt="SmartSpend AI logo" width="112">
+
+# SmartSpend AI
 
 **A personal finance app you can talk to, in English or Roman Urdu.**
 
@@ -15,6 +17,7 @@
 [How the AI chat works](#how-the-ai-chat-works) •
 [Tech stack](#tech-stack) •
 [Getting started](#getting-started) •
+[Deployment](#deployment) •
 [Roadmap](#roadmap)
 
 </div>
@@ -24,7 +27,7 @@
 Most expense trackers fail for the same reason: filling in a form for every purchase gets old fast.
 SmartSpend AI lets you type *"Spent 1,200 on lunch, paid cash"* instead, and turns the sentence into a real record.
 The app then shows where your money went, how your budgets are holding up and what you are saving for.
-Amounts are shown in Pakistani rupees (Rs.).
+Amounts are shown in Pakistani rupees (Rs.) unless you pick another currency.
 
 ## Features
 
@@ -34,7 +37,8 @@ Amounts are shown in Pakistani rupees (Rs.).
 | 📊 | **Budgets** | Set monthly limits per category and see which are on track, close or over |
 | 🎯 | **Savings goals** | Save towards a target amount, with an optional deadline |
 | 💰 | **Income** | Record what you earn through the chat, and see it in your monthly balance |
-| 🏠 | **Dashboard** | See this month's net balance, budget use, top categories and recent activity |
+| 🏠 | **Dashboard** | See your balance, savings rate, changes since last month, budget use and goals, with charts for categories, the last six months and this month's spending |
+| 👤 | **Profile** | Change your name, password and currency symbol |
 | 💬 | **AI chat** | Add, update, delete and ask about all of the above in plain language |
 
 Records are added and edited through the chat. The other screens are for reading and filtering.
@@ -110,7 +114,7 @@ If a required detail is missing, such as the payment method, the assistant asks 
 | React | 19.2.3 | UI |
 | React Navigation | 7 | Tabs and screens |
 | AsyncStorage | 3.1.1 | Keeping the user signed in |
-| react-native-svg | 15.15 | Icons |
+| react-native-svg | 15.15 | Icons, logo and charts |
 
 ## Project structure
 
@@ -124,9 +128,10 @@ SmartSpendAI/
 │       │   ├── service/       Business logic and financial analysis
 │       │   ├── repository/    Spring Data JPA
 │       │   ├── entity/        Database entities
+│       │   ├── demo/          Demo data, development only
 │       │   └── security/      JWT and Spring Security
 │       └── resources/
-│           ├── db/            Flyway migrations and seed data
+│           ├── db/            Flyway migrations, dev seed data and prod categories
 │           └── keys/          RSA key pair for signing tokens
 ├── Frontend/smartspend/
 │   ├── android/  ios/         Native projects
@@ -136,7 +141,7 @@ SmartSpendAI/
 │       ├── navigation/        Tabs and stacks
 │       ├── screens/           One file per screen
 │       └── theme/             Design tokens
-└── Design/                    Original mockups
+└── Design/                    Logo and original mockups
 ```
 
 ## Getting started
@@ -156,7 +161,9 @@ SmartSpendAI/
 CREATE DATABASE "smart-spend";
 ```
 
-The backend connects to `localhost:5432` as the user `postgres`. Flyway creates the tables on the first start, and adds the categories and some sample data for local development.
+The backend connects to `localhost:5432` as the user `postgres`. Flyway creates the tables on the first start and adds the categories.
+
+With no profile set, the backend runs with the `dev` profile. It then also fills two demo accounts, `shayan@example.com` and `ali@example.com`, with six months of data ending today. Restarting never adds the same records twice, and a start on a later day adds only the days since. None of this exists in the `prod` profile.
 
 ### 2. Create your secrets
 
@@ -234,8 +241,9 @@ In a second terminal, in the same folder, build and open the app:
 npm run android
 ```
 
-> [!NOTE]
-> The project is set up for local development. It is not hardened for public deployment yet.
+## Deployment
+
+[DEPLOYMENT.md](DEPLOYMENT.md) covers hosting the backend, every environment variable and building a signed release APK.
 
 ## Screenshots
 
@@ -252,7 +260,7 @@ Coming soon. Images will be added to [`docs/screenshots/`](docs/screenshots) und
 ## Roadmap
 
 - [ ] **AI chat memory:** go beyond the 20 most recent messages used today, and show past conversations in the app
-- [ ] **Spending analysis:** bring the comparisons, trends and alerts now available through the chat into their own screens
+- [ ] **Spending analysis:** bring the alerts and month-end projections now available through the chat into their own screens
 
 ## Author
 
