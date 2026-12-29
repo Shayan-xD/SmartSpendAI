@@ -210,6 +210,17 @@ adb reverse tcp:8081 tcp:8081
 
 Port 8080 is the backend and 8081 is Metro. Run both commands again whenever the phone reconnects.
 
+**Without a cable:** put the phone and computer on the same Wi-Fi, and run the first command once while the phone is still connected by USB.
+
+```bash
+adb tcpip 5555
+adb connect <phone-ip>:5555
+adb -s <phone-ip>:5555 reverse tcp:8080 tcp:8080
+adb -s <phone-ip>:5555 reverse tcp:8081 tcp:8081
+```
+
+You can unplug the cable after `adb tcpip`. The phone's IP address is in its Wi-Fi settings.
+
 From `Frontend/smartspend`, install the packages and start Metro:
 
 ```bash
