@@ -1,18 +1,16 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
-import { colors, fonts, spacing, type } from '../theme';
+import { View, Text, TextInput, StyleSheet } from 'react-native';
+import Button from './Button';
+import { borders, colors, layout, radii, spacing, type } from '../theme';
 
-// Minimal field: small label, no box, a hairline underline that turns apricot on focus.
-// secure adds a Show/Hide toggle. Any other TextInput props pass straight through.
+// The only text input in the app: label above a filled box whose edge turns apricot
+// on focus. secure adds a Show/Hide toggle. right puts a node inside the box.
+// Any other TextInput props pass straight through.
 const TextField = ({
   label,
   secure = false,
+  multiline = false,
+  right,
   style,
   onFocus,
   onBlur,
@@ -22,16 +20,20 @@ const TextField = ({
   const [hidden, setHidden] = useState(true);
 
   return (
-    <View style={[styles.group, style]}>
-      {!!label && (
-        <Text style={[styles.label, focused && styles.labelFocused]}>
-          {label}
-        </Text>
-      )}
-      <View style={[styles.field, focused && styles.fieldFocused]}>
+    <View style={style}>
+      {!!label && <Text style={styles.label}>{label}</Text>}
+      <View
+        style={[
+          styles.field,
+          multiline && styles.fieldMultiline,
+          focused && styles.fieldFocused,
+        ]}
+      >
         <TextInput
+          accessibilityLabel={label}
           {...inputProps}
-          style={styles.input}
+          multiline={multiline}
+          style={[styles.input, multiline && styles.inputMultiline]}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
@@ -46,46 +48,53 @@ const TextField = ({
           }}
         />
         {secure && (
-          <TouchableOpacity
+          <Button
+            title={hidden ? 'Show' : 'Hide'}
+            variant="ghost"
+            size="sm"
             onPress={() => setHidden(h => !h)}
-            accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
-            hitSlop={spacing.xs}
-          >
-            <Text style={styles.toggle}>{hidden ? 'Show' : 'Hide'}</Text>
-          </TouchableOpacity>
+            style={styles.toggle}
+          />
         )}
+        {right}
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  group: { marginBottom: spacing.lg },
-  label: { ...type.label, color: colors.textMuted },
-  labelFocused: { color: colors.accent },
+  label: {
+    ...type.label,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
+  },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.hairline,
+    minHeight: layout.control,
+    backgroundColor: colors.surface,
+    borderWidth: borders.thin,
+    borderColor: colors.outline,
+    borderRadius: radii.md,
   },
-  fieldFocused: { borderBottomColor: colors.accent },
+  fieldFocused: { borderColor: colors.accent },
+  fieldMultiline: { alignItems: 'flex-end', padding: spacing.xxs },
+  // No lineHeight: Android misplaces the caret in single-line inputs that set one.
   input: {
     flex: 1,
-    fontFamily: fonts.regular,
-    fontSize: 17,
+    fontFamily: type.body.fontFamily,
+    fontSize: type.body.fontSize,
     color: colors.text,
-    paddingHorizontal: 0,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  toggle: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginLeft: spacing.xs,
+  inputMultiline: {
+    lineHeight: type.body.lineHeight,
+    maxHeight: type.body.lineHeight * 5,
+    paddingHorizontal: spacing.sm,
   },
+  toggle: { paddingHorizontal: spacing.md },
 });
 
 export default TextField;

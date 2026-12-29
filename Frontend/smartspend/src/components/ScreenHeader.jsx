@@ -1,46 +1,48 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import Icon from './icons/Icon';
+import { View, Text, StyleSheet } from 'react-native';
+import IconButton from './IconButton';
 import { colors, layout, spacing, type } from '../theme';
 
-// Left-aligned page title with an optional small eyebrow above it,
-// an optional back button and an optional right-hand action.
-const ScreenHeader = ({ eyebrow, title, onBack, right, style }) => (
-  <View style={[styles.header, style]}>
+// Page title with an optional line under it, an optional back button
+// and an optional right-hand action. compact is for screens opened on top of the tabs.
+const ScreenHeader = ({ title, subtitle, onBack, right, compact = false }) => (
+  <View style={[styles.header, compact && styles.compact]}>
     {onBack && (
-      <TouchableOpacity
+      <IconButton
+        icon="back"
+        label="Go back"
         onPress={onBack}
         style={styles.back}
-        accessibilityRole="button"
-        accessibilityLabel="Go back"
-        hitSlop={spacing.xs}
-      >
-        <Icon name="back" size={22} color={colors.text} />
-      </TouchableOpacity>
+      />
     )}
-    <View style={styles.titleRow}>
-      <View style={styles.titleBlock}>
-        {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
-        <Text style={styles.title} accessibilityRole="header">
-          {title}
-        </Text>
-      </View>
-      {right}
+    <View style={styles.titleBlock}>
+      <Text
+        style={[styles.title, compact && styles.titleCompact]}
+        accessibilityRole="header"
+      >
+        {title}
+      </Text>
+      {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
     </View>
+    {right}
   </View>
 );
 
 const styles = StyleSheet.create({
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     paddingHorizontal: layout.gutter,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
   },
-  back: { alignSelf: 'flex-start', marginBottom: spacing.md },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  compact: { paddingTop: spacing.xs, paddingBottom: spacing.sm },
+  back: { marginLeft: -spacing.sm }, // the arrow, not its touch area, meets the gutter
   titleBlock: { flex: 1 },
-  eyebrow: { ...type.label, color: colors.textMuted, marginBottom: spacing.xs },
   title: { ...type.title, color: colors.text },
+  titleCompact: { ...type.heading },
+  subtitle: { ...type.small, color: colors.textSecondary },
 });
 
 export default ScreenHeader;

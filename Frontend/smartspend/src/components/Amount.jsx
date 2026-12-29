@@ -7,6 +7,7 @@ const SIZES = {
   display: type.display,
   lg: type.amountLg,
   md: type.amount,
+  sm: type.amountSm,
 };
 const TONES = {
   default: colors.text,
@@ -16,14 +17,22 @@ const TONES = {
   expense: colors.expense,
 };
 
-// Money in Inter with tabular figures. sign: 'negative' | 'positive' adds -/+ before "Rs.".
-const Amount = ({ value, size = 'md', tone = 'default', sign, style }) => (
+// Money in Inter with tabular figures. sign: 'negative' | 'positive' adds a sign before "Rs.".
+// decimals forces two decimals, so a column with any fraction in it lines up.
+const Amount = ({
+  value,
+  size = 'md',
+  tone = 'default',
+  sign,
+  decimals,
+  style,
+}) => (
   <Text
     style={[styles.base, SIZES[size], { color: TONES[tone] }, style]}
     numberOfLines={1}
     adjustsFontSizeToFit={size === 'display'}
   >
-    {formatMoney(value, { sign })}
+    {formatMoney(value, { sign, decimals })}
   </Text>
 );
 

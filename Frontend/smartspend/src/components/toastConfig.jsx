@@ -1,45 +1,68 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
-import { BaseToast } from 'react-native-toast-message';
-import { colors, fonts, radii, spacing } from '../theme';
+import { StyleSheet, Text, View } from 'react-native';
+import Icon from './icons/Icon';
+import {
+  borders,
+  colors,
+  elevation,
+  icons,
+  layout,
+  radii,
+  spacing,
+  type,
+} from '../theme';
 
-// Toasts on the raised surface with a hairline border and a thin coloured edge.
-// Same layout as BaseToast; only colours, borders and fonts change.
-const makeToast = edgeColor => props =>
-  (
-    <BaseToast
-      {...props}
-      style={[styles.toast, { borderLeftColor: edgeColor }]}
-      contentContainerStyle={styles.content}
-      text1Style={styles.text1}
-      text2Style={styles.text2}
-      text2NumberOfLines={2}
-    />
+const TOASTS = {
+  success: { icon: 'check', color: colors.success },
+  error: { icon: 'alert', color: colors.danger },
+  info: { icon: 'info', color: colors.textSecondary },
+};
+
+const AppToast = ({ kind, text1, text2 }) => {
+  const { icon, color } = TOASTS[kind];
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.toast} accessible accessibilityRole="alert">
+        <Icon name={icon} size={icons.md} color={color} />
+        <View style={styles.text}>
+          <Text style={styles.text1} numberOfLines={3}>
+            {text1}
+          </Text>
+          {!!text2 && (
+            <Text style={styles.text2} numberOfLines={2}>
+              {text2}
+            </Text>
+          )}
+        </View>
+      </View>
+    </View>
   );
+};
 
 const toastConfig = {
-  success: makeToast(colors.income),
-  error: makeToast(colors.danger),
-  info: makeToast(colors.textMuted),
+  success: props => <AppToast {...props} kind="success" />,
+  error: props => <AppToast {...props} kind="error" />,
+  info: props => <AppToast {...props} kind="info" />,
 };
 
 const styles = StyleSheet.create({
+  wrap: { width: '100%', paddingHorizontal: layout.gutter },
   toast: {
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: layout.control,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surfaceHigh,
+    borderWidth: borders.hairline,
     borderColor: colors.hairline,
-    borderLeftWidth: 3,
     borderRadius: radii.md,
-    elevation: 0,
-    shadowOpacity: 0,
+    ...elevation.floating,
   },
-  content: { paddingHorizontal: spacing.md },
-  text1: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
-  text2: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
+  text: { flex: 1 },
+  text1: { ...type.bodyStrong, color: colors.text },
+  text2: { ...type.small, color: colors.textSecondary },
 });
 
 export default toastConfig;

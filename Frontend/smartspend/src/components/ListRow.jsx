@@ -1,26 +1,29 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { Pressable, View, Text, StyleSheet } from 'react-native';
+import Divider from './Divider';
 import { colors, layout, spacing, type } from '../theme';
 
-// Open list row: optional leading node, title + meta, trailing node.
-// Rows after the first get a hairline divider that starts where the text starts.
+// Row inside a Card: optional leading node, title and meta, trailing node.
+// Rows after the first get a divider that starts where the text starts.
+// With onPress the row highlights while it is held.
 const ListRow = ({
   leading,
   title,
   meta,
   trailing,
   divider = true,
+  selected = false,
+  onPress,
   accessibilityLabel,
-}) => (
-  <View
-    accessible={!!accessibilityLabel}
-    accessibilityLabel={accessibilityLabel}
-  >
-    {divider && <View style={[styles.divider, leading && styles.inset]} />}
-    <View style={styles.row}>
+}) => {
+  const content = (
+    <>
       {leading}
-      <View style={[styles.text, leading && styles.textInset]}>
-        <Text style={styles.title} numberOfLines={1}>
+      <View style={styles.text}>
+        <Text
+          style={[styles.title, selected && styles.selected]}
+          numberOfLines={1}
+        >
           {title}
         </Text>
         {!!meta && (
@@ -30,24 +33,51 @@ const ListRow = ({
         )}
       </View>
       {trailing}
+    </>
+  );
+
+  return (
+    <View>
+      {divider && <Divider style={leading && styles.inset} />}
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+          accessibilityLabel={accessibilityLabel}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View
+          style={styles.row}
+          accessible={!!accessibilityLabel}
+          accessibilityLabel={accessibilityLabel}
+        >
+          {content}
+        </View>
+      )}
     </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.hairline,
-  },
-  inset: { marginLeft: layout.rowIcon + spacing.md },
+  inset: { marginLeft: layout.rowIcon + spacing.sm },
+  // The negative margin lets the pressed highlight reach the card's edges.
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.md,
+    gap: spacing.sm,
+    minHeight: layout.control,
+    paddingVertical: spacing.sm,
+    marginHorizontal: -spacing.md,
+    paddingHorizontal: spacing.md,
   },
-  text: { flex: 1, marginRight: spacing.md },
-  textInset: { marginLeft: spacing.md },
+  pressed: { backgroundColor: colors.surfaceHigh },
+  text: { flex: 1 },
   title: { ...type.bodyStrong, color: colors.text },
+  selected: { color: colors.accent },
   meta: { ...type.small, color: colors.textMuted },
 });
 

@@ -1,33 +1,27 @@
 import React from 'react';
-import { TouchableOpacity, StyleSheet } from 'react-native';
-import Icon from './icons/Icon';
-import { colors, layout, spacing } from '../theme';
+import { StyleSheet } from 'react-native';
+import Button from './Button';
+import { elevation, layout, radii, spacing } from '../theme';
 
-// Flat apricot "add" button, bottom right. Opens the assistant, which is how records are added.
-// No shadow or glow. Scroll content ends with layout.listBottomInset so it never covers a row.
+// Floating "Add", bottom right on every tab. Opens the assistant, which is how
+// records are added. Scroll content ends with layout.listBottomInset to clear it.
 const AddButton = ({ onPress }) => (
-  <TouchableOpacity
-    style={styles.button}
+  <Button
+    title="Add"
+    icon="plus"
     onPress={onPress}
-    activeOpacity={0.85}
-    accessibilityRole="button"
     accessibilityLabel="Add with the assistant"
-  >
-    <Icon name="plus" size={24} color={colors.onAccent} strokeWidth={2} />
-  </TouchableOpacity>
+    style={styles.button}
+  />
 );
 
 const styles = StyleSheet.create({
   button: {
     position: 'absolute',
     right: layout.gutter,
-    bottom: spacing.lg,
-    width: layout.addButton,
-    height: layout.addButton,
-    borderRadius: layout.addButton / 2,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
+    bottom: spacing.md,
+    borderRadius: radii.full,
+    ...elevation.floating,
   },
 });
 

@@ -3,16 +3,28 @@ import {
   Modal,
   View,
   Text,
-  TouchableOpacity,
   Pressable,
   ScrollView,
   StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import FadeIn from './FadeIn';
 import Icon from './icons/Icon';
-import { colors, layout, radii, spacing, type } from '../theme';
+import IconButton from './IconButton';
+import ListRow from './ListRow';
+import useReducedMotion from '../hooks/useReducedMotion';
+import {
+  borders,
+  colors,
+  icons,
+  layout,
+  motion,
+  radii,
+  spacing,
+  type,
+} from '../theme';
 
-// Bottom sheet listing options as divider rows. The selected one is apricot with a check.
+// Bottom sheet listing options as rows. The selected one is apricot with a check.
 const PickerSheet = ({
   visible,
   title,
@@ -22,67 +34,69 @@ const PickerSheet = ({
   onClose,
 }) => {
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduced ? 'none' : 'fade'}
       statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <View style={styles.root}>
         <Pressable
-          style={styles.scrim}
+          style={[StyleSheet.absoluteFill, styles.scrim]}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Close"
         />
-        <View
-          style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}
-        >
-          <View style={styles.handle} />
+        <FadeIn distance={motion.sheetRise} style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title} accessibilityRole="header">
               {title}
             </Text>
-            <TouchableOpacity
+            <IconButton
+              icon="close"
+              label="Close"
               onPress={onClose}
-              hitSlop={spacing.xs}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Icon name="close" size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
+              style={styles.close}
+            />
           </View>
-          <ScrollView bounces={false}>
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={[
+              styles.options,
+              { paddingBottom: insets.bottom + spacing.md },
+            ]}
+          >
             {options.map((option, index) => {
               const active = option === selected;
               return (
-                <TouchableOpacity
+                <ListRow
                   key={option}
+                  title={option}
+                  divider={index > 0}
+                  selected={active}
                   onPress={() => {
                     onSelect(option);
                     onClose();
                   }}
-                  activeOpacity={0.6}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                >
-                  {index > 0 && <View style={styles.divider} />}
-                  <View style={styles.option}>
-                    <Text style={[styles.optionText, active && styles.active]}>
-                      {option}
-                    </Text>
-                    {active && (
-                      <Icon name="check" size={18} color={colors.accent} />
-                    )}
-                  </View>
-                </TouchableOpacity>
+                  trailing={
+                    active && (
+                      <Icon
+                        name="check"
+                        size={icons.md}
+                        color={colors.accent}
+                      />
+                    )
+                  }
+                />
               );
             })}
           </ScrollView>
-        </View>
+        </FadeIn>
       </View>
     </Modal>
   );
@@ -90,44 +104,26 @@ const PickerSheet = ({
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
+  scrim: { backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '70%',
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.lg,
     borderTopRightRadius: radii.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: borders.hairline,
     borderColor: colors.hairline,
-    paddingHorizontal: layout.gutter,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: radii.full,
-    backgroundColor: colors.surfaceHigh,
-    marginTop: spacing.xs,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
+    paddingHorizontal: layout.gutter,
+    paddingVertical: spacing.xs,
   },
-  title: { ...type.label, color: colors.textMuted },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.hairline,
-  },
-  option: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-  },
-  optionText: { ...type.body, color: colors.text },
-  active: { color: colors.accent },
+  title: { ...type.heading, color: colors.text },
+  close: { marginRight: -spacing.sm },
+  options: { paddingHorizontal: layout.gutter },
 });
 
 export default PickerSheet;

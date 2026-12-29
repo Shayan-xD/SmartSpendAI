@@ -105,6 +105,20 @@ const ICONS = {
       <Path d="M18 6L6 18" />
     </>
   ),
+  alert: (
+    <>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M12 7.5v5" />
+      <Path d="M12 16.2v.1" />
+    </>
+  ),
+  info: (
+    <>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M12 11.5v5" />
+      <Path d="M12 7.8v.1" />
+    </>
+  ),
   send: (
     <>
       <Path d="M12 19V5" />
