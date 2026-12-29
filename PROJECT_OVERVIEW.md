@@ -42,7 +42,7 @@ Source: `requirments.docx` (phases 1–9 plus final deliverables).
 | **Phase 5 – Income**: CRUD | ✅ Backend / ❌ Frontend | No income screen or API module in the app; income only via AI chat |
 | **Phase 6 – Dashboard**: totals, balance, recent tx, expense by category, monthly summary | ⚠️ Partial | Backend returns all of it (current month). App shows net savings, income/expense totals, budget overview, goals, recent tx — but **does not render `categorySpending`**; the "sparkline" is hardcoded decorative bars |
 | **Phase 7 – Budgets**: create, update, remaining, progress, warning when exceeded | ⚠️ Partial | Backend complete. App shows progress + SAFE/WARNING/OVER badges; create/update only via AI chat |
-| **Phase 8 – Saving goals**: create, update progress, completion % | ⚠️ Partial / buggy | Backend CRUD exists, but `completionPercentage` is **always null** in `SavingGoalResponse` (see §9), so the Goals screen shows 0% for every goal. No create/update UI |
+| **Phase 8 – Saving goals**: create, update progress, completion % | ⚠️ Partial | Backend CRUD and completion % done. No create/update UI; goals are changed through the chat |
 | **Phase 9.1 – NL expense entry** ("Bought pizza for Rs.1200" → extract → **user confirms** → save) | ⚠️ Partial | Extraction + save works, but **there is no confirmation step**; it saves directly. Also requires a payment method, which the prompt forbids inferring, so most first attempts come back asking "how did you pay?" |
 | **Phase 9.2 – Financial chat** | ✅ Done | Two-stage LLM pipeline + dispatcher with ~40 actions |
 | **Phase 9.3 – Monthly spending insights** (summary, overspending, recommendations, saving suggestions) | ❌ Missing | No scheduled job or insights endpoint. The Budgets screen's "Budget Insights" card is client-side arithmetic, not AI |
@@ -172,7 +172,7 @@ Requirements doc says "OpenAI API (or Ollama)"; code uses Groq via the OpenAI-co
 
 ### Saving goals
 - `SavingGoalController` `/api/saving-goals`: `POST`, `GET`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}`.
-- `GoalsScreen`: All / In Progress / Completed filters, SVG ring per goal, remaining amount. Reads `completionPercentage`, which is always null (bug).
+- `GoalsScreen`: All / In Progress / Completed filters, SVG ring per goal, remaining amount. Reads `completionPercentage`, calculated in `SavingGoalMapper` (capped at 100).
 
 ### Dashboard and analytics
 - `GET /api/dashboard` → `DashboardServiceImpl`: current-month `FinancialSummary` (income, expenses, net savings), `BudgetOverview` (sum of this month's budgets), `categorySpending`, `savingGoals` analysis (with correct percentages), and 5 most recent transactions (expenses + incomes merged in memory).
@@ -325,7 +325,7 @@ No `application-{profile}.yaml` files, no `.env`, no externalized secrets apart 
 ### Bugs
 | # | Finding | Where |
 |---|---|---|
-| B1 | `SavingGoalResponse.completionPercentage` is never set (`@Mapping(target="completionPercentage", ignore = true)`, and the service returns the mapper output directly). The Goals screen shows 0%, "In Progress" for everything, and 0 completed. | `SavingGoalMapper`, `SavingGoalServiceImpl`, `GoalsScreen.jsx` |
+| B1 | ✅ Fixed: `SavingGoalResponse.completionPercentage` was never set. It is now calculated from the saved and target amounts. | `SavingGoalMapper` |
 | B2 | Creating a saving goal without `currentAmount` (allowed by `SavingGoalCreateRequest` and by the dispatcher) inserts an explicit NULL into a NOT NULL column. The DB default doesn't apply, so the request fails. | `SavingGoalServiceImpl.createSavingGoal` |
 | B3 | `createBudget` returns `budgetMapper.toResponse` directly, so `amountSpent`/`remainingAmount` are null on create (the other methods use `buildBudgetResponse`). | `BudgetServiceImpl` |
 | B4 | `updateBudget` doesn't check the unique (category, month, year) constraint, so changing to an existing combination gives a DB error (500). | `BudgetServiceImpl` |
