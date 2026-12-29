@@ -5,28 +5,35 @@ import {
   ScrollView,
   StyleSheet,
   RefreshControl,
-  TouchableOpacity,
 } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useAuth } from '../context/AuthContext';
 import { getAllExpensesApi } from '../api/expenses';
-import Screen from '../components/Screen';
-import ScreenHeader from '../components/ScreenHeader';
+import AddButton from '../components/AddButton';
+import Amount from '../components/Amount';
+import Button from '../components/Button';
+import CategoryIcon from '../components/CategoryIcon';
+import EmptyState from '../components/EmptyState';
+import ErrorState from '../components/ErrorState';
+import FadeIn from '../components/FadeIn';
 import FilterBar from '../components/FilterBar';
 import ListRow from '../components/ListRow';
-import CategoryIcon from '../components/CategoryIcon';
-import Amount from '../components/Amount';
-import EmptyState from '../components/EmptyState';
-import LoadingState from '../components/LoadingState';
-import AddButton from '../components/AddButton';
-import Icon from '../components/icons/Icon';
-import { colors, layout, spacing, type } from '../theme';
+import Screen from '../components/Screen';
+import ScreenHeader from '../components/ScreenHeader';
+import Section from '../components/Section';
+import Skeleton from '../components/Skeleton';
+import Summary from '../components/Summary';
+import { colors, layout, type } from '../theme';
 import {
   formatMoney,
   formatMonthYear,
   formatPaymentMethod,
   groupByDay,
+  needsDecimals,
 } from '../utils/format';
+
+// The list's value until a load succeeds, so a failed load isn't shown as an empty list.
+const NOT_LOADED = [];
 
 const PAGE_SIZE = 10;
 
@@ -78,42 +85,33 @@ const periodLabel = dateFilter => {
 
 const sumAmounts = items => items.reduce((sum, e) => sum + Number(e.amount), 0);
 
-const ExpenseRow = ({ expense, divider }) => (
+const ExpenseRow = ({ expense, divider, decimals }) => (
   <ListRow
     divider={divider}
     leading={<CategoryIcon category={expense.categoryName} />}
     title={expense.title}
     meta={[expense.categoryName, formatPaymentMethod(expense.paymentMethod)]
       .filter(Boolean)
-      .join(' · ')}
-    trailing={<Amount value={expense.amount} sign="negative" tone="expense" />}
+      .join(', ')}
+    trailing={
+      <Amount
+        value={expense.amount}
+        sign="negative"
+        tone="expense"
+        decimals={decimals}
+      />
+    }
     accessibilityLabel={`${expense.title}, ${
       expense.categoryName
     }, ${formatMoney(expense.amount, { sign: 'negative' })}`}
   />
 );
 
-const PageLink = ({ icon, label, onPress, disabled, iconAfter }) => (
-  <TouchableOpacity
-    style={[styles.pageLink, disabled && styles.pageLinkDisabled]}
-    onPress={onPress}
-    disabled={disabled}
-    hitSlop={spacing.xs}
-    accessibilityRole="button"
-    accessibilityLabel={label}
-    accessibilityState={{ disabled }}
-  >
-    {!iconAfter && <Icon name={icon} size={18} color={colors.text} />}
-    <Text style={styles.pageLinkText}>{label}</Text>
-    {iconAfter && <Icon name={icon} size={18} color={colors.text} />}
-  </TouchableOpacity>
-);
-
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 const ExpensesScreen = ({ navigation }) => {
   const { user, token } = useAuth();
-  const [expenses, setExpenses] = useState([]);
+  const [expenses, setExpenses] = useState(NOT_LOADED);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -167,15 +165,32 @@ const ExpensesScreen = ({ navigation }) => {
     categoryFilter !== 'All' ? categoryFilter : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const groups = groupByDay(paginated, e => e.expenseDate);
 
-  if (loading) {
-    return <LoadingState />;
+  const decimals = needsDecimals(paginated.map(e => e.amount));
+
+  if (loading || expenses === NOT_LOADED) {
+    return (
+      <Screen tab>
+        <ScreenHeader title="Expenses" />
+        {loading ? (
+          <Skeleton />
+        ) : (
+          <Section>
+            <ErrorState
+              title="Couldn't load your expenses"
+              onRetry={() => fetchExpenses(true)}
+              retrying={refreshing}
+            />
+          </Section>
+        )}
+      </Screen>
+    );
   }
 
   return (
-    <Screen>
+    <Screen tab>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -189,14 +204,8 @@ const ExpensesScreen = ({ navigation }) => {
           />
         }
       >
-        <ScreenHeader eyebrow="Spending" title="Expenses" />
-
-        {/* Total */}
-        <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>Total spent</Text>
-          <Amount value={total} size="display" style={styles.total} />
-          <Text style={styles.summaryMeta}>{summary}</Text>
-        </View>
+        <ScreenHeader title="Expenses" />
+        <Summary label="Total spent" value={total} meta={summary} />
 
         {/* Filters */}
         <FilterBar
@@ -225,58 +234,65 @@ const ExpensesScreen = ({ navigation }) => {
         />
 
         {/* Expenses grouped by day */}
-        <View style={styles.content}>
+        <FadeIn>
           {paginated.length === 0 ? (
-            <EmptyState
-              title="No expenses found"
-              message={
-                categoryFilter !== 'All' || dateFilter !== 'All'
-                  ? 'Try a different category or period.'
-                  : 'Expenses you add will show up here.'
-              }
-            />
+            <Section>
+              <EmptyState
+                title="No expenses found"
+                message={
+                  categoryFilter !== 'All' || dateFilter !== 'All'
+                    ? 'Try a different category or period.'
+                    : 'Tap Add and tell the assistant what you spent.'
+                }
+              />
+            </Section>
           ) : (
             groups.map(group => (
-              <View key={group.key} style={styles.group}>
-                <View style={styles.dayHeader}>
-                  <Text style={styles.dayLabel}>{group.label}</Text>
-                  <Text style={styles.dayTotal}>
-                    {formatMoney(sumAmounts(group.items), { sign: 'negative' })}
-                  </Text>
-                </View>
+              <Section
+                key={group.key}
+                quiet
+                title={group.label}
+                right={formatMoney(sumAmounts(group.items), {
+                  sign: 'negative',
+                  decimals,
+                })}
+              >
                 {group.items.map((expense, index) => (
                   <ExpenseRow
                     key={expense.id}
                     expense={expense}
+                    decimals={decimals}
                     divider={index > 0}
                   />
                 ))}
-              </View>
+              </Section>
             ))
           )}
+        </FadeIn>
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <View style={styles.pagination}>
-              <PageLink
-                icon="chevronLeft"
-                label="Newer"
-                onPress={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page === 1}
-              />
-              <Text style={styles.pageInfo}>
-                {page} of {totalPages}
-              </Text>
-              <PageLink
-                icon="chevronRight"
-                label="Older"
-                iconAfter
-                onPress={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-              />
-            </View>
-          )}
-        </View>
+        {totalPages > 1 && (
+          <View style={styles.pagination}>
+            <Button
+              title="Newer"
+              icon="chevronLeft"
+              variant="secondary"
+              size="sm"
+              onPress={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+            />
+            <Text style={styles.pageInfo}>
+              {page} of {totalPages}
+            </Text>
+            <Button
+              title="Older"
+              iconAfter="chevronRight"
+              variant="secondary"
+              size="sm"
+              onPress={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            />
+          </View>
+        )}
       </ScrollView>
 
       <AddButton onPress={() => navigation.navigate('Chat')} />
@@ -286,49 +302,13 @@ const ExpensesScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: layout.listBottomInset },
-
-  summary: {
-    paddingHorizontal: layout.gutter,
-    paddingBottom: spacing.xl,
-  },
-  summaryLabel: { ...type.label, color: colors.textMuted },
-  total: { marginTop: spacing.xs },
-  summaryMeta: {
-    ...type.small,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-
-  content: { paddingHorizontal: layout.gutter },
-  group: { marginTop: spacing.xl },
-  dayHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    paddingBottom: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
-  },
-  dayLabel: { ...type.label, color: colors.textSecondary },
-  dayTotal: { ...type.amount, fontSize: 13, color: colors.textMuted },
-
   pagination: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: spacing.xl,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
+    paddingHorizontal: layout.gutter,
   },
-  pageLink: { flexDirection: 'row', alignItems: 'center' },
-  pageLinkDisabled: { opacity: 0.35 },
-  pageLinkText: {
-    ...type.bodyStrong,
-    color: colors.text,
-    marginHorizontal: spacing.xxs,
-  },
-  pageInfo: { ...type.amount, fontSize: 13, color: colors.textMuted },
+  pageInfo: { ...type.amountSm, color: colors.textSecondary },
 });
 
 export default ExpensesScreen;

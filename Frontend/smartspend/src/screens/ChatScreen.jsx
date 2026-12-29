@@ -1,79 +1,58 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
-  TextInput,
-  TouchableOpacity,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Animated,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { sendMessageApi } from '../api/ai';
-import Screen from '../components/Screen';
+import Divider from '../components/Divider';
+import FadeIn from '../components/FadeIn';
 import Icon from '../components/icons/Icon';
-import { colors, fonts, layout, radii, spacing, type } from '../theme';
-
-// ─── Typing Indicator ────────────────────────────────────────────────────────
-
-// Three muted dots that fade in turn. No bouncing.
-const TypingIndicator = () => {
-  const dotsRef = useRef([
-    new Animated.Value(0.3),
-    new Animated.Value(0.3),
-    new Animated.Value(0.3),
-  ]);
-
-  useEffect(() => {
-    const animations = dotsRef.current.map((dot, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(i * 200),
-          Animated.timing(dot, {
-            toValue: 1,
-            duration: 400,
-            useNativeDriver: true,
-          }),
-          Animated.timing(dot, {
-            toValue: 0.3,
-            duration: 400,
-            useNativeDriver: true,
-          }),
-          Animated.delay((2 - i) * 200),
-        ]),
-      ),
-    );
-    animations.forEach(a => a.start());
-    return () => animations.forEach(a => a.stop());
-  }, []);
-
-  return (
-    <View
-      style={[styles.assistantBubble, styles.typingBubble]}
-      accessibilityLabel="Assistant is typing"
-    >
-      {dotsRef.current.map((dot, i) => (
-        <Animated.View key={i} style={[styles.dot, { opacity: dot }]} />
-      ))}
-    </View>
-  );
-};
+import IconButton from '../components/IconButton';
+import Screen from '../components/Screen';
+import ScreenHeader from '../components/ScreenHeader';
+import Spinner from '../components/Spinner';
+import TextField from '../components/TextField';
+import { colors, icons, layout, radii, spacing, type } from '../theme';
 
 // ─── Message Bubbles ─────────────────────────────────────────────────────────
 
 const UserBubble = ({ content }) => (
-  <View style={styles.userBubble}>
+  <FadeIn style={[styles.bubble, styles.userBubble]}>
     <Text style={styles.userText}>{content}</Text>
-  </View>
+  </FadeIn>
 );
 
 const AssistantBubble = ({ content }) => (
-  <View style={styles.assistantBubble}>
+  <FadeIn style={[styles.bubble, styles.assistantBubble]}>
     <Text style={styles.assistantText}>{content}</Text>
-  </View>
+  </FadeIn>
 );
+
+const ErrorBubble = ({ content }) => (
+  <FadeIn style={[styles.bubble, styles.assistantBubble, styles.errorBubble]}>
+    <Icon name="alert" size={icons.md} color={colors.danger} />
+    <Text style={[styles.assistantText, styles.errorText]}>{content}</Text>
+  </FadeIn>
+);
+
+const TypingIndicator = () => (
+  <FadeIn style={[styles.bubble, styles.assistantBubble]}>
+    <View accessible accessibilityLabel="Assistant is typing">
+      <Spinner color={colors.textSecondary} />
+    </View>
+  </FadeIn>
+);
+
+// Failed replies are stored as assistant messages with an "e-" id.
+const bubbleFor = msg => {
+  if (msg.role === 'user') return UserBubble;
+  return msg.id.startsWith('e-') ? ErrorBubble : AssistantBubble;
+};
 
 // ─── Main Screen ─────────────────────────────────────────────────────────────
 
@@ -89,7 +68,6 @@ const ChatScreen = ({ navigation }) => {
   const [messages, setMessages] = useState([WELCOME]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [inputFocused, setInputFocused] = useState(false);
   const scrollRef = useRef(null);
 
   const scrollToBottom = () =>
@@ -132,26 +110,13 @@ const ChatScreen = ({ navigation }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
       >
-        {/* ── Header ── */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backBtn}
-            hitSlop={spacing.xs}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <Icon name="back" size={22} color={colors.text} />
-          </TouchableOpacity>
-          <View>
-            <Text style={styles.headerTitle} accessibilityRole="header">
-              Assistant
-            </Text>
-            <Text style={styles.headerMeta}>
-              Add expenses, income, budgets and goals by typing
-            </Text>
-          </View>
-        </View>
+        <ScreenHeader
+          compact
+          title="Assistant"
+          subtitle="Add expenses, income, budgets and goals by typing"
+          onBack={() => navigation.goBack()}
+        />
+        <Divider />
 
         {/* ── Messages ── */}
         <ScrollView
@@ -162,55 +127,34 @@ const ChatScreen = ({ navigation }) => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {messages.map(msg =>
-            msg.role === 'user' ? (
-              <UserBubble key={msg.id} content={msg.content} />
-            ) : (
-              <AssistantBubble key={msg.id} content={msg.content} />
-            ),
-          )}
+          {messages.map(msg => {
+            const Bubble = bubbleFor(msg);
+            return <Bubble key={msg.id} content={msg.content} />;
+          })}
 
           {isTyping && <TypingIndicator />}
         </ScrollView>
 
         {/* ── Input ── */}
+        <Divider />
         <View style={styles.inputArea}>
-          <View
-            style={[
-              styles.inputContainer,
-              inputFocused && styles.inputContainerFocused,
-            ]}
-          >
-            <TextInput
-              style={styles.textInput}
-              value={input}
-              onChangeText={setInput}
-              placeholder="Spent 1,200 on lunch, paid cash"
-              placeholderTextColor={colors.textMuted}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              onFocus={() => setInputFocused(true)}
-              onBlur={() => setInputFocused(false)}
-              multiline
-              maxLength={500}
-            />
-            <TouchableOpacity
-              style={[styles.sendBtn, sendDisabled && styles.sendBtnDisabled]}
-              onPress={sendMessage}
-              disabled={sendDisabled}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Send message"
-              accessibilityState={{ disabled: sendDisabled }}
-            >
-              <Icon
-                name="send"
-                size={18}
-                strokeWidth={2}
-                color={sendDisabled ? colors.textMuted : colors.onAccent}
+          <TextField
+            value={input}
+            onChangeText={setInput}
+            placeholder="Spent 1,200 on lunch, paid cash"
+            accessibilityLabel="Message"
+            multiline
+            maxLength={500}
+            right={
+              <IconButton
+                icon="send"
+                label="Send message"
+                variant="primary"
+                onPress={sendMessage}
+                disabled={sendDisabled}
               />
-            </TouchableOpacity>
-          </View>
+            }
+          />
           <Text style={styles.disclaimer}>
             AI can make mistakes. Check important figures.
           </Text>
@@ -222,116 +166,46 @@ const ChatScreen = ({ navigation }) => {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const BUBBLE_PADDING = {
-  paddingHorizontal: spacing.md,
-  paddingVertical: spacing.sm,
-};
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
 
-  // Header
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: layout.gutter,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
-  },
-  backBtn: { marginRight: spacing.md },
-  headerTitle: { ...type.heading, color: colors.text },
-  headerMeta: { ...type.small, color: colors.textMuted },
-
-  // Messages
   messageContent: {
     paddingHorizontal: layout.gutter,
     paddingVertical: spacing.lg,
     gap: spacing.sm,
   },
 
+  bubble: {
+    maxWidth: '84%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.lg,
+  },
   userBubble: {
     alignSelf: 'flex-end',
-    maxWidth: '80%',
     backgroundColor: colors.accent,
-    borderRadius: radii.lg,
     borderBottomRightRadius: radii.sm,
-    ...BUBBLE_PADDING,
   },
-  userText: { ...type.body, color: colors.onAccent },
-
   assistantBubble: {
     alignSelf: 'flex-start',
-    maxWidth: '86%',
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
     borderBottomLeftRadius: radii.sm,
-    ...BUBBLE_PADDING,
   },
-  assistantText: { ...type.body, color: colors.text },
-
-  // Typing indicator
-  typingBubble: {
+  errorBubble: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: spacing.md,
+    gap: spacing.xs,
+    backgroundColor: colors.dangerSoft,
   },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.textSecondary,
-  },
+  userText: { ...type.body, color: colors.onAccent },
+  assistantText: { ...type.body, color: colors.text },
+  errorText: { flexShrink: 1 },
 
-  // Input
   inputArea: {
     paddingHorizontal: layout.gutter,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.bg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
   },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-    borderRadius: radii.lg,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.xxs,
-    paddingVertical: spacing.xxs,
-  },
-  inputContainerFocused: { borderColor: colors.textMuted },
-  textInput: {
-    flex: 1,
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.text,
-    maxHeight: 120,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xs,
-  },
-  sendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: spacing.xs,
-  },
-  sendBtnDisabled: { backgroundColor: colors.surfaceHigh },
-  disclaimer: {
-    ...type.small,
-    fontSize: 11,
-    lineHeight: 16,
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-  },
+  disclaimer: { ...type.caption, color: colors.textMuted },
 });
 
 export default ChatScreen;

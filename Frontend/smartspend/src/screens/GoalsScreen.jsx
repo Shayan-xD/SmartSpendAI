@@ -1,24 +1,24 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  RefreshControl,
-} from 'react-native';
+import { ScrollView, StyleSheet, RefreshControl } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useAuth } from '../context/AuthContext';
 import { getAllSavingGoalsApi } from '../api/savingGoals';
+import AddButton from '../components/AddButton';
+import Badge from '../components/Badge';
+import EmptyState from '../components/EmptyState';
+import ErrorState from '../components/ErrorState';
+import FadeIn from '../components/FadeIn';
+import FilterBar from '../components/FilterBar';
+import MeterRow from '../components/MeterRow';
 import Screen from '../components/Screen';
 import ScreenHeader from '../components/ScreenHeader';
-import FilterBar from '../components/FilterBar';
-import ProgressBar from '../components/ProgressBar';
-import EmptyState from '../components/EmptyState';
-import LoadingState from '../components/LoadingState';
-import AddButton from '../components/AddButton';
-import Icon from '../components/icons/Icon';
-import { colors, layout, spacing, type } from '../theme';
+import Section from '../components/Section';
+import Skeleton from '../components/Skeleton';
+import { colors, layout } from '../theme';
 import { formatMoney, formatMonthYear, parseLocalDate } from '../utils/format';
+
+// The list's value until a load succeeds, so a failed load isn't shown as an empty list.
+const NOT_LOADED = [];
 
 const FILTERS = ['All', 'In Progress', 'Completed'];
 
@@ -34,45 +34,30 @@ const GoalRow = ({ goal, divider }) => {
   const shownPct = Math.min(Math.max(pct, 0), 100);
   const remaining = Number(goal.targetAmount) - Number(goal.currentAmount);
 
+  const done = remaining <= 0;
+
   return (
-    <View
-      style={[styles.row, divider && styles.divider]}
-      accessible
+    <MeterRow
+      divider={divider}
+      title={goal.title}
+      badge={
+        <Badge
+          label={done ? 'Completed' : `${shownPct.toFixed(0)}%`}
+          tone={done ? 'success' : 'neutral'}
+        />
+      }
+      value={goal.currentAmount}
+      total={goal.targetAmount}
+      aside={done ? undefined : `${formatMoney(remaining)} left`}
+      pct={shownPct}
+      tone={done ? 'success' : 'accent'}
+      footer={formatDeadline(goal.deadline)}
       accessibilityLabel={`${goal.title}, ${shownPct.toFixed(
         0,
       )}% saved, ${formatMoney(goal.currentAmount)} of ${formatMoney(
         goal.targetAmount,
       )}`}
-    >
-      <View style={styles.titleRow}>
-        <Text style={styles.goalTitle} numberOfLines={2}>
-          {goal.title}
-        </Text>
-        <Text style={styles.pct}>{shownPct.toFixed(0)}%</Text>
-      </View>
-
-      <ProgressBar value={shownPct} tone="income" style={styles.progress} />
-
-      <View style={styles.amountRow}>
-        <Text style={styles.saved}>
-          {formatMoney(goal.currentAmount)}
-          <Text style={styles.ofTarget}>
-            {'  of '}
-            {formatMoney(goal.targetAmount)}
-          </Text>
-        </Text>
-        {remaining > 0 ? (
-          <Text style={styles.remaining}>{formatMoney(remaining)} left</Text>
-        ) : (
-          <Text style={styles.completed}>Completed</Text>
-        )}
-      </View>
-
-      <View style={styles.deadline}>
-        <Icon name="calendar" size={14} color={colors.textMuted} />
-        <Text style={styles.deadlineText}>{formatDeadline(goal.deadline)}</Text>
-      </View>
-    </View>
+    />
   );
 };
 
@@ -80,7 +65,7 @@ const GoalRow = ({ goal, divider }) => {
 
 const GoalsScreen = ({ navigation }) => {
   const { user, token } = useAuth();
-  const [goals, setGoals] = useState([]);
+  const [goals, setGoals] = useState(NOT_LOADED);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState('All');
@@ -116,12 +101,27 @@ const GoalsScreen = ({ navigation }) => {
     g => Number(g.completionPercentage) >= 100,
   ).length;
 
-  if (loading) {
-    return <LoadingState />;
+  if (loading || goals === NOT_LOADED) {
+    return (
+      <Screen tab>
+        <ScreenHeader title="Saving goals" />
+        {loading ? (
+          <Skeleton summary={false} />
+        ) : (
+          <Section>
+            <ErrorState
+              title="Couldn't load your goals"
+              onRetry={() => fetchGoals(true)}
+              retrying={refreshing}
+            />
+          </Section>
+        )}
+      </Screen>
+    );
   }
 
   return (
-    <Screen>
+    <Screen tab>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -136,10 +136,10 @@ const GoalsScreen = ({ navigation }) => {
         }
       >
         <ScreenHeader
-          eyebrow={`${goals.length} goal${
-            goals.length !== 1 ? 's' : ''
-          } · ${completedCount} completed`}
           title="Saving goals"
+          subtitle={`${goals.length} goal${
+            goals.length !== 1 ? 's' : ''
+          }, ${completedCount} completed`}
         />
 
         <FilterBar
@@ -154,23 +154,25 @@ const GoalsScreen = ({ navigation }) => {
           ]}
         />
 
-        <View style={styles.content}>
-          {filtered.length === 0 ? (
-            <EmptyState
-              icon="target"
-              title="No goals found"
-              message={
-                filter !== 'All'
-                  ? 'Try a different filter.'
-                  : 'Ask the assistant to create a saving goal.'
-              }
-            />
-          ) : (
-            filtered.map((goal, index) => (
-              <GoalRow key={goal.id} goal={goal} divider={index > 0} />
-            ))
-          )}
-        </View>
+        <FadeIn>
+          <Section>
+            {filtered.length === 0 ? (
+              <EmptyState
+                icon="target"
+                title="No goals found"
+                message={
+                  filter !== 'All'
+                    ? 'Try a different filter.'
+                    : 'Tap Add and ask the assistant to create one.'
+                }
+              />
+            ) : (
+              filtered.map((goal, index) => (
+                <GoalRow key={goal.id} goal={goal} divider={index > 0} />
+              ))
+            )}
+          </Section>
+        </FadeIn>
       </ScrollView>
 
       <AddButton onPress={() => navigation.navigate('Chat')} />
@@ -180,39 +182,6 @@ const GoalsScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: layout.listBottomInset },
-  content: { paddingHorizontal: layout.gutter, paddingTop: spacing.xs },
-
-  row: { paddingVertical: spacing.lg },
-  divider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
-  },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline' },
-  goalTitle: { ...type.heading, color: colors.text, flex: 1 },
-  pct: { ...type.amountLg, color: colors.income, marginLeft: spacing.md },
-  progress: { marginTop: spacing.sm },
-
-  amountRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginTop: spacing.sm,
-  },
-  saved: { ...type.amount, color: colors.text, flexShrink: 1 },
-  ofTarget: { ...type.amount, fontSize: 13, color: colors.textMuted },
-  remaining: { ...type.amount, fontSize: 13, color: colors.textSecondary },
-  completed: { ...type.label, color: colors.income },
-
-  deadline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-  },
-  deadlineText: {
-    ...type.small,
-    color: colors.textMuted,
-    marginLeft: spacing.xs,
-  },
 });
 
 export default GoalsScreen;

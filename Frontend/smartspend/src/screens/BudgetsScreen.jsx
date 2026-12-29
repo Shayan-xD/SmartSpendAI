@@ -9,17 +9,24 @@ import {
 import Toast from 'react-native-toast-message';
 import { useAuth } from '../context/AuthContext';
 import { getAllBudgetsApi } from '../api/budgets';
+import AddButton from '../components/AddButton';
+import Badge from '../components/Badge';
+import EmptyState from '../components/EmptyState';
+import ErrorState from '../components/ErrorState';
+import FadeIn from '../components/FadeIn';
+import FilterBar from '../components/FilterBar';
+import MeterRow from '../components/MeterRow';
+import ProgressBar from '../components/ProgressBar';
 import Screen from '../components/Screen';
 import ScreenHeader from '../components/ScreenHeader';
-import FilterBar from '../components/FilterBar';
-import Amount from '../components/Amount';
-import SectionHeader from '../components/SectionHeader';
-import ProgressBar from '../components/ProgressBar';
-import EmptyState from '../components/EmptyState';
-import LoadingState from '../components/LoadingState';
-import AddButton from '../components/AddButton';
+import Section from '../components/Section';
+import Skeleton from '../components/Skeleton';
+import Summary from '../components/Summary';
 import { colors, layout, spacing, type } from '../theme';
 import { formatMoney } from '../utils/format';
+
+// The list's value until a load succeeds, so a failed load isn't shown as an empty list.
+const NOT_LOADED = [];
 
 const MONTH_FILTERS = [
   'All',
@@ -37,13 +44,11 @@ const MONTH_FILTERS = [
   'Dec',
 ];
 
-// Plain status word and bar colour: neutral, then amber, then coral as the budget fills.
+// Status word and tone: sage, then amber, then coral as the budget fills.
 const getStatus = pct => {
-  if (pct >= 100)
-    return { label: 'Over', tone: 'expense', color: colors.expense };
-  if (pct >= 75)
-    return { label: 'Close', tone: 'warning', color: colors.warning };
-  return { label: 'On track', tone: 'neutral', color: colors.textSecondary };
+  if (pct >= 100) return { label: 'Over', tone: 'danger' };
+  if (pct >= 75) return { label: 'Close', tone: 'warning' };
+  return { label: 'On track', tone: 'success' };
 };
 
 // ─── Budget row ──────────────────────────────────────────────────────────────
@@ -54,39 +59,20 @@ const BudgetRow = ({ budget, pct, divider }) => {
   const remaining = formatMoney(Math.abs(Number(budget.remainingAmount)));
 
   return (
-    <View
-      style={[styles.row, divider && styles.divider]}
-      accessible
+    <MeterRow
+      divider={divider}
+      title={budget.categoryName}
+      badge={<Badge label={status.label} tone={status.tone} />}
+      value={budget.amountSpent}
+      total={budget.monthlyLimit}
+      aside={isOver ? `${remaining} over` : `${remaining} left`}
+      over={isOver}
+      pct={pct}
+      tone={status.tone}
       accessibilityLabel={`${budget.categoryName}, ${formatMoney(
         budget.amountSpent,
       )} of ${formatMoney(budget.monthlyLimit)}, ${status.label}`}
-    >
-      <View style={styles.rowTop}>
-        <Text style={styles.category} numberOfLines={1}>
-          {budget.categoryName}
-        </Text>
-        <Text style={[styles.status, { color: status.color }]}>
-          {status.label}
-        </Text>
-      </View>
-
-      <View style={styles.rowAmounts}>
-        <Text style={styles.spent}>
-          <Text style={isOver ? styles.overText : styles.spentValue}>
-            {formatMoney(budget.amountSpent)}
-          </Text>
-          <Text style={styles.ofLimit}>
-            {'  of '}
-            {formatMoney(budget.monthlyLimit)}
-          </Text>
-        </Text>
-        <Text style={[styles.left, isOver && styles.overText]}>
-          {isOver ? `${remaining} over` : `${remaining} left`}
-        </Text>
-      </View>
-
-      <ProgressBar value={pct} tone={status.tone} style={styles.bar} />
-    </View>
+    />
   );
 };
 
@@ -94,7 +80,7 @@ const BudgetRow = ({ budget, pct, divider }) => {
 
 const BudgetsScreen = ({ navigation }) => {
   const { user, token } = useAuth();
-  const [budgets, setBudgets] = useState([]);
+  const [budgets, setBudgets] = useState(NOT_LOADED);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [monthFilter, setMonthFilter] = useState('All');
@@ -138,12 +124,27 @@ const BudgetsScreen = ({ navigation }) => {
   const overallPct = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
   const overallStatus = getStatus(overallPct);
 
-  if (loading) {
-    return <LoadingState />;
+  if (loading || budgets === NOT_LOADED) {
+    return (
+      <Screen tab>
+        <ScreenHeader title="Budgets" />
+        {loading ? (
+          <Skeleton />
+        ) : (
+          <Section>
+            <ErrorState
+              title="Couldn't load your budgets"
+              onRetry={() => fetchBudgets(true)}
+              retrying={refreshing}
+            />
+          </Section>
+        )}
+      </Screen>
+    );
   }
 
   return (
-    <Screen>
+    <Screen tab>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -157,25 +158,13 @@ const BudgetsScreen = ({ navigation }) => {
           />
         }
       >
-        <ScreenHeader
-          eyebrow={
-            monthFilter !== 'All' ? `Limits for ${monthFilter}` : 'Limits'
-          }
-          title="Budgets"
-        />
-
-        {/* Totals */}
-        <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>Spent</Text>
-          <Amount
-            value={totalSpent}
-            size="display"
-            tone={overallPct >= 100 ? 'expense' : 'default'}
-            style={styles.summaryValue}
-          />
-          <Text style={styles.summaryMeta}>
-            of {formatMoney(totalBudget)} budgeted
-          </Text>
+        <ScreenHeader title="Budgets" />
+        <Summary
+          label={monthFilter !== 'All' ? `Spent in ${monthFilter}` : 'Spent'}
+          value={totalSpent}
+          tone={overallPct >= 100 ? 'expense' : 'default'}
+          meta={`of ${formatMoney(totalBudget)} budgeted`}
+        >
           {totalBudget > 0 && (
             <ProgressBar
               value={overallPct}
@@ -183,7 +172,7 @@ const BudgetsScreen = ({ navigation }) => {
               style={styles.summaryBar}
             />
           )}
-        </View>
+        </Summary>
 
         {/* Month filter */}
         <FilterBar
@@ -198,65 +187,67 @@ const BudgetsScreen = ({ navigation }) => {
           ]}
         />
 
-        <View style={styles.content}>
-          {filtered.length === 0 ? (
-            <EmptyState
-              icon="wallet"
-              title="No budgets found"
-              message={
-                monthFilter !== 'All'
-                  ? 'Try a different month.'
-                  : 'Ask the assistant to set up a budget.'
-              }
-            />
-          ) : (
-            filtered.map((budget, index) => {
-              const pct =
-                totalBudget > 0
-                  ? Math.min(
-                      (Number(budget.amountSpent) /
-                        Number(budget.monthlyLimit)) *
-                        100,
-                      125,
-                    )
-                  : 0;
-              return (
-                <BudgetRow
-                  key={budget.id}
-                  budget={budget}
-                  pct={pct}
-                  divider={index > 0}
-                />
-              );
-            })
-          )}
+        <FadeIn>
+          <Section>
+            {filtered.length === 0 ? (
+              <EmptyState
+                icon="wallet"
+                title="No budgets found"
+                message={
+                  monthFilter !== 'All'
+                    ? 'Try a different month.'
+                    : 'Tap Add and ask the assistant to set one up.'
+                }
+              />
+            ) : (
+              filtered.map((budget, index) => {
+                const pct =
+                  totalBudget > 0
+                    ? Math.min(
+                        (Number(budget.amountSpent) /
+                          Number(budget.monthlyLimit)) *
+                          100,
+                        125,
+                      )
+                    : 0;
+                return (
+                  <BudgetRow
+                    key={budget.id}
+                    budget={budget}
+                    pct={pct}
+                    divider={index > 0}
+                  />
+                );
+              })
+            )}
+          </Section>
 
-          {/* Insights */}
           {filtered.length > 0 && (
-            <View style={styles.insights}>
-              <SectionHeader title="In short" />
-              {highestSpend && (
+            <Section title="In short" padded>
+              <View style={styles.insights}>
+                {highestSpend && (
+                  <Text style={styles.insightText}>
+                    {highestSpend.categoryName} has the highest spending at{' '}
+                    {formatMoney(highestSpend.amountSpent)}.
+                  </Text>
+                )}
                 <Text style={styles.insightText}>
-                  {highestSpend.categoryName} has the highest spending at{' '}
-                  {formatMoney(highestSpend.amountSpent)}.
+                  {overallPct >= 100
+                    ? `You've exceeded your total budget by ${(
+                        overallPct - 100
+                      ).toFixed(0)}%.`
+                    : overallPct >= 75
+                    ? `You've used ${overallPct.toFixed(
+                        0,
+                      )}% of your total budget. Spend carefully.`
+                    : `You're on track. ${(100 - overallPct).toFixed(
+                        0,
+                      )}% of your budget remains.`}
                 </Text>
-              )}
-              <Text style={styles.insightText}>
-                {overallPct >= 100
-                  ? `You've exceeded your total budget by ${(
-                      overallPct - 100
-                    ).toFixed(0)}%.`
-                  : overallPct >= 75
-                  ? `You've used ${overallPct.toFixed(
-                      0,
-                    )}% of your total budget. Spend carefully.`
-                  : `You're on track. ${(100 - overallPct).toFixed(
-                      0,
-                    )}% of your budget remains.`}
-              </Text>
-            </View>
+              </View>
+            </Section>
           )}
-        </View>
+        </FadeIn>
       </ScrollView>
 
       <AddButton onPress={() => navigation.navigate('Chat')} />
@@ -266,58 +257,9 @@ const BudgetsScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: layout.listBottomInset },
-
-  summary: {
-    paddingHorizontal: layout.gutter,
-    paddingBottom: spacing.xl,
-  },
-  summaryLabel: { ...type.label, color: colors.textMuted },
-  summaryValue: { marginTop: spacing.xs },
-  summaryMeta: {
-    ...type.small,
-    color: colors.textSecondary,
-    marginTop: spacing.xxs,
-  },
-  summaryBar: { marginTop: spacing.md, maxWidth: 240 },
-
-  content: { paddingHorizontal: layout.gutter, paddingTop: spacing.xs },
-
-  row: { paddingVertical: spacing.lg },
-  divider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
-  },
-  rowTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  category: { ...type.heading, color: colors.text, flex: 1 },
-  status: { ...type.label, marginLeft: spacing.md },
-  rowAmounts: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginTop: spacing.xxs,
-  },
-  spent: { flexShrink: 1 },
-  spentValue: { ...type.amount, color: colors.text },
-  ofLimit: { ...type.amount, fontSize: 13, color: colors.textMuted },
-  left: { ...type.amount, fontSize: 13, color: colors.textSecondary },
-  overText: { ...type.amount, color: colors.expense },
-  bar: { marginTop: spacing.sm },
-
-  insights: {
-    marginTop: spacing.lg,
-    paddingTop: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
-  },
-  insightText: {
-    ...type.body,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
+  summaryBar: { marginTop: spacing.xs },
+  insights: { gap: spacing.xs },
+  insightText: { ...type.body, color: colors.textSecondary },
 });
 
 export default BudgetsScreen;
