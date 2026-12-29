@@ -1,23 +1,11 @@
-import { BASE_URL } from './client';
+import { request } from './client';
 
-// AI endpoint returns plain text, not JSON
-// So we bypass the apiRequest wrapper and use fetch directly
+// The assistant answers in plain text, not JSON.
 export const sendMessageApi = async (message, token) => {
-  const response = await fetch(
-    `${BASE_URL}/api/ai/chat?message=${encodeURIComponent(message)}`,
-    {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    }
+  const response = await request(
+    `/api/ai/chat?message=${encodeURIComponent(message)}`,
+    {},
+    token,
   );
-
-  if (!response.ok) {
-    throw new Error('Failed to get AI response');
-  }
-
-  // Use .text() not .json() — backend returns a plain string
   return response.text();
 };

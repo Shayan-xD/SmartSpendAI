@@ -1,6 +1,6 @@
 import { apiRequest } from './client';
 
-export const getAllExpensesApi = (token) =>
+export const getAllExpensesApi = token =>
   apiRequest('/api/expenses', {}, token);
 
 export const deleteExpenseApi = (expenseId, token) =>

@@ -1,26 +1,46 @@
-export const BASE_URL = 'http://localhost:8080'; // Android emulator → localhost
-// For physical device, replace with your machine's local IP e.g. http://192.168.x.x:8080
+import { BASE_URL } from '../config';
 
-export const apiRequest = async (endpoint, options = {}, token = null) => {
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(token && { Authorization: `Bearer ${token}` }),
-    ...options.headers,
-  };
+let onSessionExpired = null;
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+/** Called when the backend rejects a signed-in user's token. */
+export const setSessionExpiredHandler = handler => {
+  onSessionExpired = handler;
+};
+
+/** fetch with the backend address, the user's token and readable errors. */
+export const request = async (endpoint, options = {}, token = null) => {
+  let response;
+  try {
+    response = await fetch(`${BASE_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new Error("Can't reach the server. Check your connection.");
+  }
 
   if (!response.ok) {
+    if (response.status === 401 && token) {
+      onSessionExpired?.(token);
+      throw new Error('Your session has ended. Sign in again.');
+    }
     let errorMessage = 'Something went wrong';
     try {
       const error = await response.json();
       errorMessage = error.message || errorMessage;
-    } catch (_) {}
+    } catch {}
     throw new Error(errorMessage);
   }
 
-  return response.json();
+  return response;
+};
+
+export const apiRequest = async (endpoint, options, token) => {
+  const response = await request(endpoint, options, token);
+  // 204 has no body to parse.
+  return response.status === 204 ? null : response.json();
 };

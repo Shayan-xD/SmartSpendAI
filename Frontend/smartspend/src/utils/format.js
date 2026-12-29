@@ -1,4 +1,5 @@
-// Display formatting shared by the redesigned screens.
+// Display formatting shared by every screen.
+import { getCurrencyPrefix } from './currency';
 
 const MONTHS = [
   'Jan',
@@ -16,7 +17,7 @@ const MONTHS = [
 ];
 
 /**
- * "Rs. 1,200" or "Rs. 1,250.50". Whole amounts have no decimals.
+ * "Rs. 1,200" or "Rs. 1,250.50", in the user's currency. Whole amounts have no decimals.
  * sign: 'negative' prefixes a minus, 'positive' prefixes "+".
  * decimals: true always shows two decimals, for columns that mix both.
  */
@@ -29,8 +30,19 @@ export const formatMoney = (amount, { sign, decimals = false } = {}) => {
   });
   const prefix =
     sign === 'negative' ? '\u2212' : sign === 'positive' ? '+' : '';
-  return `${prefix}Rs. ${text}`;
+  return `${prefix}${getCurrencyPrefix()}${text}`;
 };
+
+/** "950", "12K" or "1.2M", for chart axes. */
+export const formatCompact = value => {
+  const short = (amount, unit) => `${Number(amount.toFixed(1))}${unit}`;
+  if (value >= 1e6) return short(value / 1e6, 'M');
+  if (value >= 1e4) return short(value / 1e3, 'K');
+  return Math.round(value).toLocaleString('en-PK');
+};
+
+/** "Jan" for month 1. */
+export const monthName = month => MONTHS[month - 1] || '';
 
 /** True if any amount in a column has a fraction, so all of them should show decimals. */
 export const needsDecimals = amounts =>
