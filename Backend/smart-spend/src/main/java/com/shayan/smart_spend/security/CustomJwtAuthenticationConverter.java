@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 
@@ -35,8 +36,8 @@ public class CustomJwtAuthenticationConverter
      *
      * @param jwt validated JWT
      * @return authentication token containing the authenticated user
-     * @throws IllegalArgumentException if the JWT contains an invalid
-     *                                  or non-existent user ID
+     * @throws InvalidBearerTokenException if the JWT contains an invalid
+     *                                     or non-existent user ID (answered with 401)
      */
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -48,13 +49,13 @@ public class CustomJwtAuthenticationConverter
             userId = Long.parseLong(jwt.getSubject());
         } catch (NumberFormatException exception) {
             log.warn("JWT contains non-numeric subject: '{}'", jwt.getSubject());
-            throw new IllegalArgumentException("Invalid user ID in JWT");
+            throw new InvalidBearerTokenException("Invalid user ID in JWT");
         }
 
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> {
                     log.warn("JWT references non-existent userId: {}", userId);
-                    return new IllegalArgumentException(
+                    return new InvalidBearerTokenException(
                             "User associated with JWT does not exist"
                     );
                 });

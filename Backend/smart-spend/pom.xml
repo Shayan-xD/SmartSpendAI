@@ -73,6 +73,12 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
+		<!-- Health check -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
 		<!-- PostgreSQL -->
 		<dependency>
 			<groupId>org.postgresql</groupId>
@@ -173,6 +179,18 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 
+
+			<!-- Keeps local secrets out of the packaged jar. IntelliJ and spring-boot:run still see them. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration>
+					<excludes>
+						<exclude>application-secrets.yaml</exclude>
+						<exclude>keys/private_key.pem</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
 
 			<!-- Maven Compiler -->
 			<plugin>

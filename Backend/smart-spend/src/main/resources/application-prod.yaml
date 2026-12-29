@@ -1,0 +1,37 @@
+# Production. Turn it on with SPRING_PROFILES_ACTIVE=prod.
+# There are no fallbacks for required values, so a missing one stops the app at startup.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+
+  flyway:
+    baseline-on-migrate: false
+    # db/prod replaces db/seed: it adds the categories but no users
+    locations: classpath:db/migration,classpath:db/prod
+
+  devtools:
+    restart:
+      enabled: false
+
+server:
+  # Hosts terminate HTTPS in front of the app
+  forward-headers-strategy: framework
+
+# The key pair must come from the environment; key files are never read
+jwt:
+  private-key-location:
+  public-key-location:
+
+logging:
+  level:
+    root: INFO
+    com.shayan.smart_spend: INFO
+    # Logs the text of chat messages at INFO
+    com.shayan.smart_spend.ai.controller: WARN

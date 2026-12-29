@@ -10,17 +10,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
+import java.security.interfaces.RSAPrivateCrtKey;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.RSAPublicKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
@@ -31,91 +34,106 @@ import java.util.Base64;
  * <p>The private RSA key is used to sign JWTs, while the public
  * RSA key is used to verify the signature of incoming JWTs.</p>
  *
- * <p>The keys are loaded from the resources configured through
- * {@code jwt.private-key} and {@code jwt.public-key} properties.</p>
+ * <p>Each key comes from its environment variable ({@code JWT_PRIVATE_KEY},
+ * {@code JWT_PUBLIC_KEY}) when that is set, as PEM text or as base64. Otherwise it is
+ * read from the PEM file configured in {@code jwt.*-key-location}.</p>
  */
 @Slf4j
 @Configuration
 public class JwtConfig {
 
-    /**
-     * Resource containing the RSA private key in PEM format.
-     */
-    @Value("${jwt.private-key}")
-    private Resource privateKeyResource;
+    private static final String PEM_MARKER = "-----";
 
     /**
-     * Resource containing the RSA public key in PEM format.
-     */
-    @Value("${jwt.public-key}")
-    private Resource publicKeyResource;
-
-    /**
-     * Loads and converts the RSA private key from the configured
-     * PEM resource into an {@link RSAPrivateKey}.
+     * Loads the private key used to sign JWTs.
      *
-     * <p>The PEM headers and whitespace are removed before the
-     * Base64-encoded key is decoded. The resulting bytes are then
-     * converted into a PKCS#8 private key.</p>
-     *
-     * @return the RSA private key used for signing JWTs
-     * @throws Exception if the key cannot be read, decoded, or parsed
+     * @param keyText  key from the environment, may be empty
+     * @param location PEM file used when there is no key text, may be empty
+     * @return the RSA private key
+     * @throws Exception if no key is configured or it can't be parsed
      */
     @Bean
-    public RSAPrivateKey privateKey() throws Exception {
-        log.info("Loading RSA private key from: {}", privateKeyResource.getFilename());
-
-        String key = new String(
-                privateKeyResource.getInputStream().readAllBytes(),
-                StandardCharsets.UTF_8
-        );
-
-        key = key
-                .replace("-----BEGIN PRIVATE KEY-----", "")
-                .replace("-----END PRIVATE KEY-----", "")
-                .replaceAll("\\s+", "");
-
-        byte[] keyBytes = Base64.getDecoder().decode(key);
-        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(keyBytes);
-        KeyFactory keyFactory = KeyFactory.getInstance("RSA");
-        RSAPrivateKey privateKey = (RSAPrivateKey) keyFactory.generatePrivate(keySpec);
-
-        log.info("RSA private key loaded successfully");
-        return privateKey;
+    public RSAPrivateKey privateKey(
+            @Value("${jwt.private-key:}") String keyText,
+            @Value("${jwt.private-key-location:}") String location,
+            ResourceLoader resourceLoader
+    ) throws Exception {
+        byte[] keyBytes = readKey("JWT_PRIVATE_KEY", keyText, location, resourceLoader);
+        return (RSAPrivateKey) KeyFactory.getInstance("RSA")
+                .generatePrivate(new PKCS8EncodedKeySpec(keyBytes));
     }
 
     /**
-     * Loads and converts the RSA public key from the configured
-     * PEM resource into an {@link RSAPublicKey}.
+     * Loads the public key used to verify JWTs.
      *
-     * <p>The PEM headers and whitespace are removed before the
-     * Base64-encoded key is decoded. The resulting bytes are then
-     * converted into an X.509 public key.</p>
+     * <p>When only the private key is set in the environment, the public key is derived
+     * from it, so the two can never mismatch.</p>
      *
-     * @return the RSA public key used for verifying JWT signatures
-     * @throws Exception if the key cannot be read, decoded, or parsed
+     * @param keyText        key from the environment, may be empty
+     * @param privateKeyText private key from the environment, may be empty
+     * @param location       PEM file used when neither is set, may be empty
+     * @return the RSA public key
+     * @throws Exception if no key is configured or it can't be parsed
      */
     @Bean
-    public RSAPublicKey publicKey() throws Exception {
-        log.info("Loading RSA public key from: {}", publicKeyResource.getFilename());
-
-        String key = new String(
-                publicKeyResource.getInputStream().readAllBytes(),
-                StandardCharsets.UTF_8
-        );
-
-        key = key
-                .replace("-----BEGIN PUBLIC KEY-----", "")
-                .replace("-----END PUBLIC KEY-----", "")
-                .replaceAll("\\s+", "");
-
-        byte[] keyBytes = Base64.getDecoder().decode(key);
-        X509EncodedKeySpec keySpec = new X509EncodedKeySpec(keyBytes);
+    public RSAPublicKey publicKey(
+            @Value("${jwt.public-key:}") String keyText,
+            @Value("${jwt.private-key:}") String privateKeyText,
+            @Value("${jwt.public-key-location:}") String location,
+            RSAPrivateKey privateKey,
+            ResourceLoader resourceLoader
+    ) throws Exception {
         KeyFactory keyFactory = KeyFactory.getInstance("RSA");
-        RSAPublicKey publicKey = (RSAPublicKey) keyFactory.generatePublic(keySpec);
 
-        log.info("RSA public key loaded successfully");
-        return publicKey;
+        if (keyText.isBlank() && !privateKeyText.isBlank()
+                && privateKey instanceof RSAPrivateCrtKey crtKey) {
+            log.info("Deriving JWT public key from JWT_PRIVATE_KEY");
+            return (RSAPublicKey) keyFactory.generatePublic(
+                    new RSAPublicKeySpec(crtKey.getModulus(), crtKey.getPublicExponent())
+            );
+        }
+
+        byte[] keyBytes = readKey("JWT_PUBLIC_KEY", keyText, location, resourceLoader);
+        return (RSAPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(keyBytes));
+    }
+
+    private static byte[] readKey(
+            String variable,
+            String keyText,
+            String location,
+            ResourceLoader resourceLoader
+    ) throws IOException {
+        if (!keyText.isBlank()) {
+            log.info("Loading JWT key from the {} environment variable", variable);
+            return decodeKey(keyText);
+        }
+        if (location.isBlank()) {
+            throw new IllegalStateException(variable + " is not set.");
+        }
+        log.info("Loading JWT key from {}", location);
+        return decodeKey(resourceLoader.getResource(location)
+                .getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Accepts PEM text (with real or escaped line breaks), a base64-encoded PEM file,
+     * or the bare base64 key.
+     */
+    private static byte[] decodeKey(String keyText) {
+        String text = keyText.replace("\\n", "\n");
+
+        if (!text.contains(PEM_MARKER)) {
+            byte[] decoded = Base64.getDecoder().decode(text.replaceAll("\\s+", ""));
+            String inner = new String(decoded, StandardCharsets.UTF_8);
+            if (!inner.contains(PEM_MARKER)) {
+                return decoded;
+            }
+            text = inner;
+        }
+
+        return Base64.getDecoder().decode(text
+                .replaceAll("-----(BEGIN|END) [A-Z ]+-----", "")
+                .replaceAll("\\s+", ""));
     }
 
     /**
