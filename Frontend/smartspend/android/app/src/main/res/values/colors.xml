@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same values as src/theme/colors.js (bg and accent) -->
+<resources>
+    <color name="brand_ink">#1A1620</color>
+    <color name="brand_accent">#F0A35E</color>
+</resources>

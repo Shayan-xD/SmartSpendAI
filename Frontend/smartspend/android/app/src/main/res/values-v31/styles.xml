@@ -1,0 +1,9 @@
+<resources>
+
+    <!-- Android 12 and newer draw their own splash screen from these two values. -->
+    <style name="SplashTheme" parent="AppTheme">
+        <item name="android:windowSplashScreenBackground">@color/brand_ink</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+
+</resources>

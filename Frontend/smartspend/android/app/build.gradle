@@ -60,6 +60,12 @@ react {
 def enableProguardInReleaseBuilds = false
 
 /**
+ * Release signing. The four values belong in your personal ~/.gradle/gradle.properties,
+ * never in this repository. See DEPLOYMENT.md.
+ */
+def releaseStoreFile = findProperty("SMARTSPEND_UPLOAD_STORE_FILE")
+
+/**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
  * For example, to use the international variant, you can use:
@@ -83,7 +89,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName new groovy.json.JsonSlurper().parse(file("../../package.json")).version
     }
     signingConfigs {
         debug {
@@ -92,15 +98,26 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (releaseStoreFile) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword findProperty("SMARTSPEND_UPLOAD_STORE_PASSWORD")
+                keyAlias findProperty("SMARTSPEND_UPLOAD_KEY_ALIAS")
+                keyPassword findProperty("SMARTSPEND_UPLOAD_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Without a release keystore the APK still builds, signed with the debug key.
+            // That is fine for trying it out, but not for sharing it.
+            if (!releaseStoreFile) {
+                logger.warn("SMARTSPEND_UPLOAD_STORE_FILE is not set: release builds use the debug key.")
+            }
+            signingConfig releaseStoreFile ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
