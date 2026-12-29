@@ -2,6 +2,7 @@ package com.shayan.smart_spend.service.serviceimpl;
 
 import com.shayan.smart_spend.api.response.CategoryResponse;
 import com.shayan.smart_spend.entity.CategoryEntity;
+import com.shayan.smart_spend.exception.ResourceNotFoundException;
 import com.shayan.smart_spend.mapper.CategoryMapper;
 import com.shayan.smart_spend.repository.CategoryRepository;
 import com.shayan.smart_spend.service.CategoryService;
@@ -33,7 +34,7 @@ public class CategoryServiceImpl implements CategoryService {
 
         CategoryEntity category = categoryRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Category not found with id: " + id
                         )
                 );

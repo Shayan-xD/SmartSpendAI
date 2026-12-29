@@ -110,7 +110,7 @@ const ExpenseRow = ({ expense, divider, decimals }) => (
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 const ExpensesScreen = ({ navigation }) => {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
   const [expenses, setExpenses] = useState(NOT_LOADED);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -122,7 +122,7 @@ const ExpensesScreen = ({ navigation }) => {
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
       try {
-        const result = await getAllExpensesApi(user.id, token);
+        const result = await getAllExpensesApi(token);
         setExpenses(result);
         setPage(1);
       } catch {
@@ -132,7 +132,7 @@ const ExpensesScreen = ({ navigation }) => {
         setRefreshing(false);
       }
     },
-    [user, token],
+    [token],
   );
 
   useEffect(() => {

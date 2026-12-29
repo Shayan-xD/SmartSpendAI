@@ -105,7 +105,7 @@ Every main tab has a floating ✦ button that opens `Chat`. The template `App.ts
 
 ### How they connect
 
-The app calls the REST API over plain HTTP at a hardcoded LAN IP (`http://192.168.2.19:8080`, in both `src/api/client.js` and `src/api/ai.js`). Login/register return `{ token, user: {id, name, email} }`; the app stores both and sends `Authorization: Bearer <token>` **plus `?userId=<user.id>`** on every data call. The chat screen calls `GET /api/ai/chat?message=...` and receives plain text.
+The app calls the REST API over plain HTTP at a hardcoded LAN IP (`http://192.168.2.19:8080`, in both `src/api/client.js` and `src/api/ai.js`). Login/register return `{ token, user: {id, name, email} }`; the app stores both and sends `Authorization: Bearer <token>` on every data call. The backend takes the user from the token, never from the request. The chat screen calls `GET /api/ai/chat?message=...` and receives plain text.
 
 `connect-phone-to-app.txt` documents the dev loop: `adb connect 192.168.2.17:5555`, `adb reverse tcp:8081 tcp:8081` (Metro only — the API goes to the LAN IP directly), `npm start`.
 
@@ -157,7 +157,7 @@ Requirements doc says "OpenAI API (or Ollama)"; code uses Groq via the OpenAI-co
 - Frontend hardcodes the 7 names/icons/colors in several screens.
 
 ### Expenses
-- `ExpenseController` `/api/expenses`: `POST`, `GET`, `GET /{id}`, `GET /search?title=`, `GET /category/{categoryId}`, `GET /date-range?startDate&endDate`, `PUT /{id}`, `DELETE /{id}` (all with `?userId=`).
+- `ExpenseController` `/api/expenses`: `POST`, `GET`, `GET /{id}`, `GET /search?title=`, `GET /category/{categoryId}`, `GET /date-range?startDate&endDate`, `PUT /{id}`, `DELETE /{id}`.
 - `ExpenseServiceImpl`; `ExpenseRepository` also holds the aggregate queries (sum, sum by category, category grouping).
 - `ExpensesScreen`: fetches all, filters client-side by category chips and date chips (All / This Month / Last Month / This Year), paginates 10/page client-side.
 
@@ -175,7 +175,7 @@ Requirements doc says "OpenAI API (or Ollama)"; code uses Groq via the OpenAI-co
 - `GoalsScreen`: All / In Progress / Completed filters, SVG ring per goal, remaining amount. Reads `completionPercentage`, which is always null (bug).
 
 ### Dashboard and analytics
-- `GET /api/dashboard?userId=` → `DashboardServiceImpl`: current-month `FinancialSummary` (income, expenses, net savings), `BudgetOverview` (sum of this month's budgets), `categorySpending`, `savingGoals` analysis (with correct percentages), and 5 most recent transactions (expenses + incomes merged in memory).
+- `GET /api/dashboard` → `DashboardServiceImpl`: current-month `FinancialSummary` (income, expenses, net savings), `BudgetOverview` (sum of this month's budgets), `categorySpending`, `savingGoals` analysis (with correct percentages), and 5 most recent transactions (expenses + incomes merged in memory).
 - `FinancialAnalysisServiceImpl`: summary, category spending (all / one), compare expenses, compare income, budget analysis, saving-goal analysis, affordability. **Only reachable through the AI dispatcher** (and partly via the dashboard); there is no REST endpoint for the analysis methods.
 
 ### AI assistant
@@ -189,13 +189,13 @@ Requirements doc says "OpenAI API (or Ollama)"; code uses Groq via the OpenAI-co
 ### Backend layering
 `Controller → Service (interface + impl) → Repository (Spring Data JPA) → PostgreSQL`, with request/response **records** as DTOs and MapStruct for entity↔DTO. Services are `@Transactional(readOnly = true)` at class level, with `@Transactional` on writes. Entities extend `BaseAuditEntity` (`createdAt/updatedAt/createdBy/updatedBy` via Spring Data auditing; auditor = JWT subject). Hibernate `ddl-auto: none` — the schema is owned by Flyway.
 
-There is **no global exception handler**. Services throw plain `RuntimeException`/`IllegalArgumentException`, which surface as HTTP 500 (or possibly 401 — see §9).
+`ApiExceptionHandler` turns `ResourceNotFoundException` into HTTP 404. Other errors are plain `RuntimeException`/`IllegalArgumentException`, which surface as HTTP 500 (or possibly 401 — see §9).
 
 ### Security and JWT
 - `SecurityConfig`: CSRF off, stateless, `permitAll` for `/api/auth/register` and `/api/auth/login`, everything else authenticated; OAuth2 resource server with JWT.
 - `JwtConfig`: loads PKCS#8 private key and X.509 public key PEMs from `classpath:keys/` and builds `NimbusJwtEncoder`/`NimbusJwtDecoder` (RS256).
 - `CustomJwtAuthenticationConverter`: parses subject as a numeric user id, checks the user exists, returns a `JwtAuthenticationToken` with the email as name and **no authorities**.
-- **Critical gap:** the token proves *who* the caller is, but every domain controller trusts a client-supplied `?userId=` parameter instead of the token's subject (details in §9).
+- **User isolation:** controllers take the user from the JWT subject through `@CurrentUserId`; there is no `userId` request parameter, and one sent by a client is ignored. Records are loaded with `findByIdAndUserId`, so another user's record and a missing record both return the same 404.
 
 ### AI integration layer (two-stage pipeline)
 
@@ -296,7 +296,7 @@ No `application-{profile}.yaml` files, no `.env`, no externalized secrets apart 
 - iOS project exists (template) but there's no sign it has been built (no Pods).
 
 ### Blockers for deployment
-1. **Authorization hole** (`?userId=` trusted from the client) — must fix before any public exposure.
+1. ~~Authorization hole~~ — fixed: the user comes from the JWT only (see §6).
 2. Secrets in source: DB password, RSA private key. Both need rotating and moving to env vars or a secret store.
 3. Seed migration runs everywhere (creates known-password users and fake data in prod).
 4. No HTTPS, and the frontend has a hardcoded LAN IP. Needs an env-based API URL plus TLS.
@@ -312,7 +312,7 @@ No `application-{profile}.yaml` files, no `.env`, no externalized secrets apart 
 ### Security
 | # | Severity | Finding | Where |
 |---|---|---|---|
-| S1 | **Critical** | **IDOR / broken access control**: every Expense, Income, Budget, SavingGoal and Dashboard endpoint takes `@RequestParam Long userId` and passes it straight to services. Any logged-in user can read, modify or delete any other user's data by changing `userId` (ids are sequential). The JWT subject is ignored everywhere except `AiController`. | all `controller/*Controller.java` except Auth/Category |
+| S1 | ✅ Fixed | Domain endpoints used to trust a client-supplied `userId`. They now use the JWT subject only, and every record lookup is limited to its owner (see §6, Security and JWT). | domain controllers and services |
 | S2 | High | RSA private signing key committed in `src/main/resources/keys/private_key.pem`. Anyone with the repo or jar can mint valid tokens for any user. | `resources/keys/` |
 | S3 | High | DB password in plaintext in `application.yaml`. | |
 | S4 | High | Seed users with known password `password123` are created by Flyway in every environment. | `db/seed/V2__seed_data.sql` |
@@ -372,9 +372,9 @@ No `TODO`/`FIXME` markers anywhere in backend or frontend source.
 |---|---|---|---|
 | POST | `/api/auth/register`, `/api/auth/login` | public | — |
 | GET | `/api/categories`, `/api/categories/{id}` | JWT | — |
-| CRUD | `/api/expenses` (+ `/search`, `/category/{id}`, `/date-range`) | JWT | **query param** ⚠️ |
-| CRUD | `/api/incomes` (+ `/search`, `/date-range`) | JWT | **query param** ⚠️ |
-| CRUD | `/api/budgets` (+ `/month`, `/category`) | JWT | **query param** ⚠️ |
-| CRUD | `/api/saving-goals` | JWT | **query param** ⚠️ |
-| GET | `/api/dashboard` | JWT | **query param** ⚠️ |
+| CRUD | `/api/expenses` (+ `/search`, `/category/{id}`, `/date-range`) | JWT | JWT subject ✅ |
+| CRUD | `/api/incomes` (+ `/search`, `/date-range`) | JWT | JWT subject ✅ |
+| CRUD | `/api/budgets` (+ `/month`, `/category`) | JWT | JWT subject ✅ |
+| CRUD | `/api/saving-goals` | JWT | JWT subject ✅ |
+| GET | `/api/dashboard` | JWT | JWT subject ✅ |
 | GET | `/api/ai/chat?message=` | JWT | JWT subject ✅ |

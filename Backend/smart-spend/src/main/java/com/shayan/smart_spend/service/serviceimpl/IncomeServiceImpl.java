@@ -5,6 +5,7 @@ import com.shayan.smart_spend.api.request.IncomeUpdateRequest;
 import com.shayan.smart_spend.api.response.IncomeResponse;
 import com.shayan.smart_spend.entity.IncomeEntity;
 import com.shayan.smart_spend.entity.UserEntity;
+import com.shayan.smart_spend.exception.ResourceNotFoundException;
 import com.shayan.smart_spend.mapper.IncomeMapper;
 import com.shayan.smart_spend.repository.IncomeRepository;
 import com.shayan.smart_spend.repository.UserRepository;
@@ -194,7 +195,7 @@ public class IncomeServiceImpl implements IncomeService {
         return incomeRepository
                 .findByIdAndUserId(incomeId, userId)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Income not found with id: " + incomeId
                         )
                 );

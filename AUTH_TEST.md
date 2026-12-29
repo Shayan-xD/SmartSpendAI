@@ -152,7 +152,7 @@ Authorization: Bearer {{aliToken}}
 **Expected for 4a–4l:**
 - None returns `200`/`204`, and none returns any of Shayan's data. The word "HACKED" never appears in a response.
 - Each one returns the **same status and body shape as the 999999 control**. Not-yours must look exactly like
-  not-found. Error handling wasn't changed, so this is currently the default Spring error response (typically `500`).
+  not-found: `404` with a `message` such as `Expense not found with id: 5`.
   Only the timestamp and path should differ.
 
 ---

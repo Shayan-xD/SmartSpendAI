@@ -5,6 +5,7 @@ import com.shayan.smart_spend.api.request.SavingGoalUpdateRequest;
 import com.shayan.smart_spend.api.response.SavingGoalResponse;
 import com.shayan.smart_spend.entity.SavingGoalEntity;
 import com.shayan.smart_spend.entity.UserEntity;
+import com.shayan.smart_spend.exception.ResourceNotFoundException;
 import com.shayan.smart_spend.mapper.SavingGoalMapper;
 import com.shayan.smart_spend.repository.SavingGoalRepository;
 import com.shayan.smart_spend.repository.UserRepository;
@@ -159,7 +160,7 @@ public class SavingGoalServiceImpl implements SavingGoalService {
                         userId
                 )
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Saving goal not found with id: "
                                         + savingGoalId
                         )

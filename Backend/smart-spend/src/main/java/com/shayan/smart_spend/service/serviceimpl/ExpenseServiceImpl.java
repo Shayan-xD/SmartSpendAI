@@ -6,6 +6,7 @@ import com.shayan.smart_spend.api.response.ExpenseResponse;
 import com.shayan.smart_spend.entity.CategoryEntity;
 import com.shayan.smart_spend.entity.ExpenseEntity;
 import com.shayan.smart_spend.entity.UserEntity;
+import com.shayan.smart_spend.exception.ResourceNotFoundException;
 import com.shayan.smart_spend.mapper.ExpenseMapper;
 import com.shayan.smart_spend.repository.CategoryRepository;
 import com.shayan.smart_spend.repository.ExpenseRepository;
@@ -216,7 +217,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     private CategoryEntity getCategory(Long categoryId) {
         return categoryRepository.findById(categoryId)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Category not found with id: " + categoryId
                         )
                 );
@@ -241,7 +242,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         return expenseRepository
                 .findByIdAndUserId(expenseId, userId)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Expense not found with id: " + expenseId
                         )
                 );

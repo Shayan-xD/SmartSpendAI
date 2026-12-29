@@ -6,6 +6,7 @@ import com.shayan.smart_spend.api.response.BudgetResponse;
 import com.shayan.smart_spend.entity.BudgetEntity;
 import com.shayan.smart_spend.entity.CategoryEntity;
 import com.shayan.smart_spend.entity.UserEntity;
+import com.shayan.smart_spend.exception.ResourceNotFoundException;
 import com.shayan.smart_spend.mapper.BudgetMapper;
 import com.shayan.smart_spend.repository.BudgetRepository;
 import com.shayan.smart_spend.repository.CategoryRepository;
@@ -140,7 +141,7 @@ public class BudgetServiceImpl implements BudgetService {
                         year
                 )
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Budget not found for category: "
                                         + categoryId
                                         + ", month: "
@@ -272,7 +273,7 @@ public class BudgetServiceImpl implements BudgetService {
     private CategoryEntity getCategory(Long categoryId) {
         return categoryRepository.findById(categoryId)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Category not found with id: " + categoryId
                         )
                 );
@@ -292,7 +293,7 @@ public class BudgetServiceImpl implements BudgetService {
         return budgetRepository
                 .findByIdAndUserId(budgetId, userId)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Budget not found with id: " + budgetId
                         )
                 );

@@ -81,7 +81,7 @@ const DashboardScreen = ({ navigation }) => {
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
       try {
-        const result = await getDashboardApi(user.id, token);
+        const result = await getDashboardApi(token);
         setData(result);
       } catch (error) {
         Toast.show({ type: 'error', text1: 'Failed to load dashboard' });
@@ -90,7 +90,7 @@ const DashboardScreen = ({ navigation }) => {
         setRefreshing(false);
       }
     },
-    [user, token],
+    [token],
   );
 
   useEffect(() => {

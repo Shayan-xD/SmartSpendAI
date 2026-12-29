@@ -64,7 +64,7 @@ const GoalRow = ({ goal, divider }) => {
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 const GoalsScreen = ({ navigation }) => {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
   const [goals, setGoals] = useState(NOT_LOADED);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -74,7 +74,7 @@ const GoalsScreen = ({ navigation }) => {
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
       try {
-        const result = await getAllSavingGoalsApi(user.id, token);
+        const result = await getAllSavingGoalsApi(token);
         setGoals(result);
       } catch {
         Toast.show({ type: 'error', text1: 'Failed to load goals' });
@@ -83,7 +83,7 @@ const GoalsScreen = ({ navigation }) => {
         setRefreshing(false);
       }
     },
-    [user, token],
+    [token],
   );
 
   useEffect(() => {

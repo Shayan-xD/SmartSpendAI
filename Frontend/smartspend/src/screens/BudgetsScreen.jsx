@@ -79,7 +79,7 @@ const BudgetRow = ({ budget, pct, divider }) => {
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 const BudgetsScreen = ({ navigation }) => {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
   const [budgets, setBudgets] = useState(NOT_LOADED);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -89,7 +89,7 @@ const BudgetsScreen = ({ navigation }) => {
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
       try {
-        const result = await getAllBudgetsApi(user.id, token);
+        const result = await getAllBudgetsApi(token);
         setBudgets(result);
       } catch {
         Toast.show({ type: 'error', text1: 'Failed to load budgets' });
@@ -98,7 +98,7 @@ const BudgetsScreen = ({ navigation }) => {
         setRefreshing(false);
       }
     },
-    [user, token],
+    [token],
   );
 
   useEffect(() => {

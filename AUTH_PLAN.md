@@ -1,7 +1,7 @@
 # Auth fix plan: take the user id from the JWT, not `?userId=`
 
 Scope: backend only (`Backend/smart-spend`). Nothing under `Frontend/` is touched.
-Status: plan only. No source files have been edited yet.
+Status: implemented. Kept as a record of the change; the sections below describe the code before it.
 
 ---
 

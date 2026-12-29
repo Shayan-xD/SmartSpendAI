@@ -1,7 +1,7 @@
 import { apiRequest } from './client';
 
-export const getAllSavingGoalsApi = (userId, token) =>
-  apiRequest(`/api/saving-goals?userId=${userId}`, {}, token);
+export const getAllSavingGoalsApi = (token) =>
+  apiRequest('/api/saving-goals', {}, token);
 
-export const deleteSavingGoalApi = (userId, goalId, token) =>
-  apiRequest(`/api/saving-goals/${goalId}?userId=${userId}`, { method: 'DELETE' }, token);
+export const deleteSavingGoalApi = (goalId, token) =>
+  apiRequest(`/api/saving-goals/${goalId}`, { method: 'DELETE' }, token);
