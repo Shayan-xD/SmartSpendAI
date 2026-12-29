@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SmartSpend - Budgets</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-error": "#690005",
+                      "tertiary-fixed": "#cde5ff",
+                      "error": "#ffb4ab",
+                      "secondary-fixed-dim": "#ffb3af",
+                      "surface-dim": "#10141a",
+                      "on-tertiary-fixed-variant": "#004b74",
+                      "on-secondary-fixed": "#410005",
+                      "on-secondary": "#68000d",
+                      "surface-container-highest": "#31353c",
+                      "on-surface": "#dfe2eb",
+                      "secondary": "#ffb3af",
+                      "surface-tint": "#3adfab",
+                      "on-primary-container": "#004d38",
+                      "tertiary": "#9fd1ff",
+                      "inverse-on-surface": "#2d3137",
+                      "surface-bright": "#353940",
+                      "inverse-surface": "#dfe2eb",
+                      "background": "#10141a",
+                      "surface-container-lowest": "#0a0e14",
+                      "outline": "#85948c",
+                      "on-primary-fixed-variant": "#00513b",
+                      "on-tertiary-fixed": "#001d31",
+                      "surface": "#10141a",
+                      "surface-container-low": "#181c22",
+                      "on-tertiary-container": "#00476e",
+                      "primary-container": "#00c896",
+                      "outline-variant": "#3c4a43",
+                      "on-error-container": "#ffdad6",
+                      "on-primary": "#003828",
+                      "inverse-primary": "#006c4f",
+                      "secondary-container": "#960519",
+                      "on-primary-fixed": "#002116",
+                      "on-secondary-container": "#ff9e99",
+                      "on-secondary-fixed-variant": "#920117",
+                      "tertiary-container": "#5ab8ff",
+                      "primary": "#42e5b0",
+                      "error-container": "#93000a",
+                      "tertiary-fixed-dim": "#93ccff",
+                      "on-background": "#dfe2eb",
+                      "primary-fixed-dim": "#3adfab",
+                      "primary-fixed": "#60fcc6",
+                      "secondary-fixed": "#ffdad7",
+                      "on-tertiary": "#003351",
+                      "surface-variant": "#31353c",
+                      "surface-container-high": "#262a31",
+                      "on-surface-variant": "#bbcac1",
+                      "surface-container": "#1c2026"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "md": "16px",
+                      "lg": "24px",
+                      "sm": "8px",
+                      "base": "4px",
+                      "gutter": "20px",
+                      "xs": "4px",
+                      "container-max": "1200px",
+                      "xl": "40px"
+              },
+              "fontFamily": {
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "mono-md": [
+                              "JetBrains Mono"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "mono-lg": [
+                              "JetBrains Mono"
+                      ],
+                      "headline-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "label-caps": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "mono-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "mono-lg": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-sm": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "700"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col pb-24 md:pb-0 md:flex-row">
+<!-- Top Navigation (Desktop) -->
+<header class="hidden md:flex justify-between items-center px-lg py-md w-full border-b border-outline-variant bg-background fixed top-0 z-50">
+<div class="flex items-center gap-md">
+<img class="w-8 h-8 rounded-full object-cover" data-alt="A small, circular abstract geometric logo featuring interlocking teal and dark gray shapes, representing a modern financial assistant app. The design is sleek, minimal, and high-tech, suitable for a dark mode UI." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhgb9eOyxhAs4QnfPx5SoaXH5UW6unGCFZiwqRqH1vw5cWNcFkg2xH4fbS0troORofwahKYjureVcyWrITWMhb8QK5LZw9W8nBpNZ8nZZ6GRgYI3qbPWPxOlMLH5AwvJa62epuqkeHsRdhQp9QDCAIsZ4ici6umRUkckOQWl7Oo0FfWC6_CCzw6dPbJnOg_ZgkeVVF_v6n6VX2dLXdh4H14Wgr7nQG8jEfIZOr4FQGrbFxksl5dG_Qlw"/>
+<h1 class="font-headline-md text-headline-md font-bold text-primary tracking-tight">SmartSpend</h1>
+</div>
+<nav class="flex gap-lg">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:opacity-80 transition-opacity duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-caps text-label-caps mt-xs">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:opacity-80 transition-opacity duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-caps text-label-caps mt-xs">Expenses</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface hover:opacity-80 transition-opacity duration-200" href="#">
+<span class="material-symbols-outlined text-primary" data-icon="account_balance_wallet" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+<span class="font-label-caps text-label-caps mt-xs text-primary font-bold border-b-2 border-primary pb-1">Budgets</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:opacity-80 transition-opacity duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="target">target</span>
+<span class="font-label-caps text-label-caps mt-xs">Goals</span>
+</a>
+</nav>
+<div class="flex items-center gap-sm">
+<button class="p-sm text-on-surface-variant hover:opacity-80 transition-opacity duration-200 rounded-full">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-10 h-10 rounded-full overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A portrait of a confident young professional in a modern office setting. The lighting is soft and dramatic, fitting a sleek dark mode aesthetic. They are wearing smart casual attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1RReR4LBaC2dSU-Il1lmsPTzc2-k9t7_V8Yu-jNuTFyT-yW-5-jekvH2u8r4MSOEbMMogdPKKCEHQ6h0fRmXMswjOiJElQnxHZiklAowW3eBhjOvaDw-viJ8tRwkT3jg4GAmcDXwwuKSDPtwNDSIsZDI0UyvhdyKAfrov5IGQNawJTaJY8WvoMcKY-TCsFaBi7vO7qlgytaaNHdk2Vpu55yfmoFAdxX0mfUp1mcF_45pyYeKG0xqSqw"/>
+</div>
+</div>
+</header>
+<!-- Top Navigation (Mobile) -->
+<header class="md:hidden flex justify-between items-center px-lg py-md w-full border-b border-outline-variant bg-background sticky top-0 z-40">
+<div class="w-10 h-10 rounded-full overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A portrait of a confident young professional in a modern office setting. The lighting is soft and dramatic, fitting a sleek dark mode aesthetic. They are wearing smart casual attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA3C9H9vVcR7xS0iNzgNMqMPjIO7YL3gSgd7TDjNtQh4XVmK8sPcUuRsEIpj6LTdDdoUZ_3Bz7KFg-_ncj3JbukhmL236hp35y2w_CtT-YzVqd6e8ynmQDC4aeijmjgWGZ45GcLmlP-YrmLEOzZj2Cve-ZQbm4o1zB1CoJmHa2FiAAvhXunPJUGj12DXki4NpQaNTlckGeOSQUzzfJPilHIFfzJ9MGdOpYJ7OZW7plh4KzlVgzXm_cB7g"/>
+</div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary tracking-tight">SmartSpend</h1>
+<button class="p-sm text-on-surface-variant hover:opacity-80 transition-opacity duration-200 rounded-full">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-container-max mx-auto px-md md:px-lg pt-lg md:pt-[100px] pb-xl flex flex-col gap-xl">
+<!-- Header Section -->
+<section class="flex flex-col md:flex-row justify-between items-start md:items-end gap-md">
+<div>
+<h2 class="font-display-lg text-display-lg text-on-surface mb-xs">Budgets</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Track your spending limits for October</p>
+</div>
+<div class="flex items-center gap-md">
+<div class="text-right">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-base">Total Budget</p>
+<p class="font-mono-lg text-mono-lg text-on-surface">Rs. 70,000</p>
+</div>
+<div class="text-right">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-base">Total Spent</p>
+<p class="font-mono-lg text-mono-lg text-primary">Rs. 53,500</p>
+</div>
+</div>
+</section>
+<!-- Budget Cards Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
+<!-- Dining (Safe) -->
+<div class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md hover:border-primary/30 transition-colors duration-300 relative overflow-hidden group">
+<div class="flex justify-between items-start">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="restaurant">restaurant</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Dining</h3>
+</div>
+<span class="font-label-caps text-label-caps px-2 py-1 rounded bg-primary/10 text-primary">SAFE</span>
+</div>
+<div class="mt-sm">
+<div class="flex justify-between items-baseline mb-base">
+<span class="font-mono-lg text-mono-lg text-on-surface">Rs. 15,000</span>
+<span class="font-mono-md text-mono-md text-on-surface-variant">/ Rs. 30,000</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-md">50% used • Rs. 15,000 left</p>
+<!-- Progress Bar -->
+<div class="h-1 w-full bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full transition-all duration-1000" style="width: 50%;"></div>
+</div>
+</div>
+</div>
+<!-- Shopping (Warning) -->
+<div class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md hover:border-primary/30 transition-colors duration-300 relative overflow-hidden group">
+<div class="flex justify-between items-start">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-tertiary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary text-sm" data-icon="shopping_bag">shopping_bag</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Shopping</h3>
+</div>
+<span class="font-label-caps text-label-caps px-2 py-1 rounded bg-tertiary/10 text-tertiary">WARNING</span>
+</div>
+<div class="mt-sm">
+<div class="flex justify-between items-baseline mb-base">
+<span class="font-mono-lg text-mono-lg text-on-surface">Rs. 26,000</span>
+<span class="font-mono-md text-mono-md text-on-surface-variant">/ Rs. 30,000</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-md">86% used • Rs. 4,000 left</p>
+<!-- Progress Bar (Warning mix) -->
+<div class="h-1 w-full bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-tertiary rounded-full transition-all duration-1000" style="width: 86%;"></div>
+</div>
+</div>
+</div>
+<!-- Entertainment (Over) -->
+<div class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md hover:border-error/30 transition-colors duration-300 relative overflow-hidden group md:col-span-2 lg:col-span-1">
+<div class="flex justify-between items-start">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-error/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-error text-sm" data-icon="movie">movie</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Entertainment</h3>
+</div>
+<span class="font-label-caps text-label-caps px-2 py-1 rounded bg-error/10 text-error">OVER</span>
+</div>
+<div class="mt-sm">
+<div class="flex justify-between items-baseline mb-base">
+<span class="font-mono-lg text-mono-lg text-error">Rs. 12,500</span>
+<span class="font-mono-md text-mono-md text-on-surface-variant">/ Rs. 10,000</span>
+</div>
+<p class="font-body-sm text-body-sm text-error mb-md">125% used • Rs. 2,500 over</p>
+<!-- Progress Bar (Over) -->
+<div class="h-1 w-full bg-surface-variant rounded-full overflow-hidden relative">
+<div class="h-full bg-error rounded-full transition-all duration-1000 absolute top-0 left-0 w-full"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Insights / Details Section -->
+<section class="bg-surface rounded-xl border border-outline-variant p-lg">
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-md">Budget Insights</h3>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<div class="p-md bg-background rounded-lg border border-outline-variant/50">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-xs">Highest Spend Velocity</p>
+<p class="font-body-md text-body-md text-on-surface">Entertainment is burning 1.5x faster than last month.</p>
+</div>
+<div class="p-md bg-background rounded-lg border border-outline-variant/50">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-xs">Predicted Outcome</p>
+<p class="font-body-md text-body-md text-on-surface">You are on track to save Rs. 5,000 overall if current trends hold.</p>
+</div>
+</div>
+</section>
+</main>
+<!-- Pinned AI Chat FAB -->
+<button class="fixed bottom-24 md:bottom-lg right-md md:right-lg w-14 h-14 bg-primary-container text-on-primary-container rounded-full shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform duration-200 z-50">
+<span class="material-symbols-outlined" data-icon="smart_toy" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+</button>
+<!-- BottomNavBar (Mobile) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-md pb-md pt-sm bg-surface-container border-t border-outline-variant md:hidden">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-fixed scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-caps text-label-caps mt-1">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-fixed scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-caps text-label-caps mt-1">Expenses</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary font-bold scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="account_balance_wallet" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+<span class="font-label-caps text-label-caps mt-1">Budgets</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-fixed scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="target">target</span>
+<span class="font-label-caps text-label-caps mt-1">Goals</span>
+</a>
+</nav>
+</body></html>

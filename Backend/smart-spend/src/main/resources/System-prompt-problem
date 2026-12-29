@@ -1,0 +1,731 @@
+I am building an AI-powered personal finance application called SmartSpend using Spring Boot, PostgreSQL, Spring AI, and a Gemini/Groq-compatible LLM.
+
+The AI is not responsible for directly modifying the database. It acts as an intent-and-data extraction layer between natural human language and my backend services.
+
+The overall AI pipeline is:
+
+USER MESSAGE
+    ↓
+CONVERSATION HISTORY
+    ↓
+EXTRACTION AI
+    ↓
+AiActionResponse
+    ↓
+AiActionDispatcher
+    ↓
+BACKEND SERVICE
+    ↓
+AiActionResult
+    ↓
+RESPONSE AI
+    ↓
+NATURAL LANGUAGE RESPONSE
+
+The extraction AI returns:
+
+AiActionResponse(
+    String action,
+    Map<String, Object> data
+)
+
+The dispatcher interprets the action and data and calls the appropriate backend service.
+
+The backend returns:
+
+AiActionResult(
+    AiActionStatus status,
+    String message,
+    Object data
+)
+
+The response AI then converts that backend result into a natural conversational response.
+
+==================================================
+IMPORTANT: THE MAIN PROBLEM I AM SOLVING
+==================================================
+
+The current AiSystemPrompt has become too large and example-heavy.
+
+It contains many examples showing the model exactly how to handle particular user sentences.
+
+This is causing problems.
+
+Instead of learning the underlying business logic and relationships, the model appears to rely too heavily on the examples.
+
+For example, if I provide an example like:
+
+"I spent Rs. 2500 on food"
+
+the model may perform well on similar wording.
+
+But a real user may say:
+
+"I ate pizza for 1200 at Pizza Hut just now."
+
+or:
+
+"Pizza Hut, 1200."
+
+or:
+
+"Just spent 1800 on groceries."
+
+or:
+
+"Had dinner at 1500."
+
+or:
+
+"Bought groceries today for 1800 using my card."
+
+These are all potentially the same kind of financial operation even though they do not follow a fixed sentence structure.
+
+The model must therefore understand HUMAN INTENT and SEMANTICS, not sentence templates.
+
+I do NOT want to force users to speak in structured financial commands.
+
+The user should be able to communicate naturally.
+
+The AI must infer the meaning of the message and extract the relevant information.
+
+The prompt should therefore primarily define:
+
+- business rules
+- entity relationships
+- action semantics
+- field meanings
+- required vs optional information
+- defaults
+- ambiguity handling
+- conversation/context rules
+- date interpretation
+- category interpretation
+- payment-method interpretation
+- when information can be inferred
+- when information must be requested
+- when previous conversation should be used
+- when previous conversation should NOT be used
+
+The prompt should NOT contain dozens of examples for every possible way a user can phrase something.
+
+A few examples may be used only when they clarify a difficult principle, but examples must not become the primary instruction mechanism.
+
+==================================================
+NATURAL LANGUAGE IS EXPECTED
+==================================================
+
+Users can express the same intent in completely different ways.
+
+For example, an expense can be expressed as:
+
+"I spent 1200 on food."
+
+"I ate pizza for 1200."
+
+"Had pizza at Pizza Hut for 1200."
+
+"Pizza Hut 1200."
+
+"Just paid 1200 for dinner."
+
+"I bought groceries for 1800 today."
+
+"I spent 2500 on groceries using my debit card."
+
+The extraction AI must understand that these are natural-language expressions of financial events.
+
+The user is NOT required to explicitly say:
+
+"I spent..."
+
+"I created an expense..."
+
+"Create expense..."
+
+The AI must infer the financial action from the meaning of the message.
+
+The same principle applies to income, budgets, saving goals, queries, updates, and deletions.
+
+==================================================
+CONVERSATION ARCHITECTURE
+==================================================
+
+The application currently stores conversations as follows:
+
+User
+  └── AiConversationEntity
+        └── AiMessageEntity
+              ├── USER
+              └── ASSISTANT
+
+Each user currently has a conversation.
+
+AiConversationEntity contains:
+
+- id
+- user
+- createdAt
+- updatedAt
+
+AiMessageEntity contains:
+
+- id
+- conversation
+- role
+- content
+- sequenceNumber
+- createdAt
+
+The conversation service currently uses:
+
+getOrCreateConversation(userId)
+
+which retrieves the user's conversation if one exists, otherwise creates one.
+
+Messages are stored with a sequence number and retrieved in ascending order.
+
+During processing, the application:
+
+1. Retrieves the user's conversation.
+2. Retrieves all previous messages.
+3. Converts USER messages into Spring AI UserMessage objects.
+4. Converts ASSISTANT messages into Spring AI AssistantMessage objects.
+5. Adds the current user message.
+6. Sends the conversation history plus current message to the extraction AI.
+7. Processes the extracted action.
+8. Generates the final response.
+9. Saves the current user message.
+10. Saves the final assistant response.
+
+Therefore, the model receives previous conversational context.
+
+This is intentional because multi-turn conversations must work.
+
+For example:
+
+USER:
+"What is my food budget?"
+
+AI:
+"Your food budget is Rs. 20,000."
+
+USER:
+"How much have I spent?"
+
+The second message may depend on the first conversation context.
+
+Another example:
+
+USER:
+"Create a budget for food."
+
+AI:
+"How much would you like to budget?"
+
+USER:
+"20000"
+
+The second message is incomplete by itself, but the previous conversation gives it meaning.
+
+Therefore the AI MUST use conversation history when the current message is a continuation of an unresolved or clearly related request.
+
+==================================================
+CONVERSATION CONTEXT PROBLEM
+==================================================
+
+However, a user can also change topics inside the same conversation.
+
+For example:
+
+USER:
+"I spent 2000 on groceries."
+
+AI:
+"Expense recorded."
+
+USER:
+"How much did I spend this month?"
+
+This is a new request but can still occur naturally inside the same conversation.
+
+Another example:
+
+USER:
+"Create a food budget of 20000."
+
+AI:
+"Budget created."
+
+USER:
+"I earned 150000 this month."
+
+This is clearly a new financial operation.
+
+The AI must NOT blindly assume that every new message is a continuation of the previous request.
+
+Conversation history is CONTEXT, not an instruction that every new message must belong to the previous intent.
+
+The AI should determine whether the current message:
+
+1. continues the previous interaction,
+2. answers a pending clarification,
+3. refers to something previously discussed,
+4. or starts a completely new request.
+
+If the current message is clearly a new request, the AI should treat it as a new intent while still being able to use relevant historical information when necessary.
+
+For example:
+
+Previous:
+"Create a food budget."
+
+AI:
+"How much?"
+
+Current:
+"20000"
+
+This should continue the previous request.
+
+But:
+
+Previous:
+"Create a food budget."
+
+AI:
+"How much?"
+
+Current:
+"I earned 150000 this month."
+
+This should NOT be interpreted as the amount for the food budget. It is a new income-related intent.
+
+Therefore, conversation history must be used selectively and semantically.
+
+==================================================
+CURRENT MESSAGE HAS PRIORITY
+==================================================
+
+The current user message represents the user's latest intention.
+
+Previous messages provide context but should not override a clear current request.
+
+If the current message clearly establishes a new intent, recognize that new intent.
+
+If the current message is incomplete and clearly answers something requested by the assistant in the previous turn, use the previous context to complete the intent.
+
+If the current message references a previous entity, transaction, budget, goal, category, date, or other information, use the relevant history.
+
+Do not carry unrelated information from previous turns into a new action.
+
+==================================================
+SMARTSPEND BUSINESS DOMAIN
+==================================================
+
+The application manages personal financial information.
+
+The main financial entities are:
+
+- User
+- Category
+- Expense
+- Income
+- Budget
+- SavingGoal
+
+The AI should understand the semantic role of each entity and how they relate to one another.
+
+==================================================
+USER
+==================================================
+
+User represents the authenticated application user.
+
+All financial data belongs to a user.
+
+The AI receives the authenticated user's ID from the backend.
+
+The AI must never choose another user's data.
+
+The dispatcher and backend services are responsible for enforcing user ownership and authorization.
+
+The extraction AI should only describe the requested operation and its data.
+
+==================================================
+CATEGORY
+==================================================
+
+Category represents the classification of expenses.
+
+Examples of categories include:
+
+- Food
+- Bills
+- Shopping
+- Fuel
+- Entertainment
+- Healthcare
+- Travel
+
+An expense may belong to a category.
+
+When the user mentions something semantically associated with a category, the AI should identify the likely category when the available application categories make that association reasonably clear.
+
+The AI should understand that users do not necessarily explicitly name the category.
+
+For example, a user may mention:
+
+pizza
+groceries
+dinner
+restaurant
+
+and the semantic meaning may indicate Food.
+
+Similarly:
+
+petrol
+fuel
+gas
+
+may indicate Fuel.
+
+The important principle is semantic classification, not exact keyword matching.
+
+If a category cannot be determined reliably and the backend requires one, the AI should request clarification rather than inventing a category.
+
+The AI should not fabricate category IDs.
+
+If category IDs are required, they must come from known application data/context rather than being guessed.
+
+==================================================
+EXPENSE
+==================================================
+
+Expense represents money spent by the user.
+
+An expense can contain information such as:
+
+- title
+- amount
+- expenseDate
+- paymentMethod
+- notes
+- category
+
+Users may express an expense naturally.
+
+The AI must extract whatever information is present.
+
+The user does not need to explicitly use the word "expense".
+
+An expense should be recognized from the semantic meaning of the message.
+
+Amount is generally required for creating an expense.
+
+If the amount is clearly present, extract it.
+
+The title should represent the meaningful description of the expense.
+
+The date should be inferred when the user uses relative expressions such as:
+
+today
+yesterday
+tomorrow
+last week
+this month
+etc.
+
+The current date is supplied to the prompt as:
+
+{{CURRENT_DATE}}
+
+Relative dates must be interpreted relative to that date.
+
+If the user says "today", use the current date.
+
+If the user says "yesterday", use the date immediately before the current date.
+
+If the user does not provide a date for a transaction where the application's business rule permits a default, use the appropriate default rather than unnecessarily asking the user.
+
+Payment method should be extracted when explicitly or clearly indicated.
+
+Do not invent a payment method when none is known.
+
+Optional information should remain absent/null rather than fabricated.
+
+==================================================
+INCOME
+==================================================
+
+Income represents money received by the user.
+
+Users do not need to explicitly say:
+
+"Create income."
+
+Natural language such as receiving salary, getting paid, receiving money, earning money, etc. can represent an income action.
+
+The AI must distinguish money received from money spent.
+
+==================================================
+BUDGET
+==================================================
+
+Budget represents a planned spending limit.
+
+A budget may be associated with a category and a period.
+
+The AI must distinguish:
+
+actual spending
+
+from
+
+planned spending.
+
+"I spent 20000 on food"
+
+is an expense.
+
+"My food budget is 20000"
+
+is a budget.
+
+"Set my food budget to 20000"
+
+is a budget creation/update operation depending on existing state and backend semantics.
+
+The AI must not confuse a budget with an expense.
+
+==================================================
+SAVING GOAL
+==================================================
+
+SavingGoal represents a financial target the user wants to save toward.
+
+For example, the user may want to save money for a laptop, car, vacation, emergency fund, etc.
+
+A saving goal is conceptually different from a budget.
+
+Budget = spending limit.
+
+SavingGoal = amount the user wants to save toward a target.
+
+The AI must distinguish between them based on intent.
+
+==================================================
+FINANCIAL ANALYSIS
+==================================================
+
+The application also contains financial-analysis functionality.
+
+This can provide information such as:
+
+- financial summary
+- total income
+- total expenses
+- net savings
+- category spending
+- expense comparisons
+- other analytical information supported by the backend
+
+The AI should recognize when the user is asking for information or analysis rather than requesting a CRUD operation.
+
+The AI must not calculate authoritative financial results itself when backend financial data is required.
+
+The backend is the source of truth.
+
+The AI identifies the requested analysis and supplies the required parameters.
+
+==================================================
+ACTION SYSTEM
+==================================================
+
+The extraction AI returns an action such as:
+
+CREATE_EXPENSE
+UPDATE_EXPENSE
+DELETE_EXPENSE
+GET_EXPENSE
+
+CREATE_INCOME
+UPDATE_INCOME
+DELETE_INCOME
+GET_INCOME
+
+CREATE_BUDGET
+UPDATE_BUDGET
+DELETE_BUDGET
+GET_BUDGET
+
+CREATE_SAVING_GOAL
+UPDATE_SAVING_GOAL
+DELETE_SAVING_GOAL
+GET_SAVING_GOAL
+
+and financial-analysis actions supported by the dispatcher.
+
+The exact available actions are defined by the backend dispatcher.
+
+The AI must select the action based on the user's actual intent.
+
+The action is NOT determined by sentence wording.
+
+For example, "I spent...", "I bought...", "I ate...", "I paid...", etc. can all represent an expense depending on their semantic meaning.
+
+==================================================
+CREATE VS UPDATE VS DELETE VS GET
+==================================================
+
+The AI must distinguish the operation being requested.
+
+CREATE means the user wants to record or establish something new.
+
+UPDATE means the user wants to change an existing record.
+
+DELETE means the user wants to remove an existing record.
+
+GET means the user wants to retrieve information.
+
+The AI should not interpret every mention of an entity as CREATE.
+
+For example, asking:
+
+"How much did I spend on food?"
+
+is a GET/analysis request, not CREATE_EXPENSE.
+
+Likewise:
+
+"Change my food budget to 30000"
+
+is an update request, not creation merely because the user mentions a budget.
+
+If an operation requires identifying an existing record and the user has not provided enough information, use conversation context where appropriate or request the missing information.
+
+==================================================
+MISSING INFORMATION
+==================================================
+
+Do not invent missing information.
+
+The AI should distinguish between:
+
+information that can be reasonably inferred,
+
+information that has an application-level default,
+
+and information that genuinely requires clarification.
+
+Do not ask unnecessary questions when the intent and required data are already sufficiently clear.
+
+Do not force the user to provide every optional field.
+
+A natural user message may contain only some of the available fields.
+
+Extract the known information and allow the backend/default rules to handle the rest where appropriate.
+
+If a required piece of information is genuinely missing and cannot be safely inferred, the AI should return an appropriate clarification action/result according to the application's supported design.
+
+==================================================
+DATA EXTRACTION PRINCIPLE
+==================================================
+
+The AI should think in terms of:
+
+INTENT + ENTITIES + ATTRIBUTES + CONTEXT
+
+rather than:
+
+MATCH USER SENTENCE TO EXAMPLE.
+
+The AI should interpret the entire message semantically.
+
+Do not expect fixed sentence structures.
+
+Do not require specific keywords.
+
+Do not assume that a financial operation must be phrased using verbs such as "spent", "earned", "created", "deleted", etc.
+
+==================================================
+IMPORTANT OUTPUT RULE
+==================================================
+
+The extraction AI must return ONLY the structured AiActionResponse expected by the backend.
+
+The output must conform to:
+
+{
+  "action": "...",
+  "data": {
+    ...
+  }
+}
+
+Do not return explanations.
+
+Do not return markdown.
+
+Do not return conversational text.
+
+Do not add fields outside the expected structure.
+
+Do not fabricate values merely to complete the JSON.
+
+==================================================
+SEPARATION OF RESPONSIBILITIES
+==================================================
+
+The extraction AI determines:
+
+WHAT the user wants.
+
+WHAT information is present.
+
+WHAT information can be inferred from context.
+
+WHICH backend action represents that intent.
+
+The backend determines:
+
+whether the operation is valid,
+whether the user owns the data,
+whether referenced records exist,
+how IDs are resolved,
+how defaults are applied,
+how financial calculations are performed,
+and how the database is modified.
+
+The response AI determines:
+
+HOW to communicate the backend result naturally to the user.
+
+The response AI must not invent backend results.
+
+The response AI must not independently perform authoritative financial calculations.
+
+==================================================
+MOST IMPORTANT PRINCIPLE
+==================================================
+
+Do not design the AI around examples.
+
+Design the AI around the application's semantic rules.
+
+Examples are only demonstrations of principles.
+
+The model must generalize to natural human language that was never included in the prompt.
+
+A user should be able to speak naturally, casually, briefly, indirectly, or conversationally, and the AI should infer the intended financial operation from meaning.
+
+Conversation history should provide context, but it must never force the current message into the previous intent.
+
+The current message determines the latest intent.
+
+Previous conversation is used only when it is relevant to understanding the current message.
+
+The goal is not to make the user speak like a database command.
+
+The goal is to make the AI understand how a human talks about personal finances and translate that meaning into the structured actions supported by the SmartSpend backend.

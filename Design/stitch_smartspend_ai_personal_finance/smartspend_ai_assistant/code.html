@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SmartSpend - AI Assistant</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error": "#690005",
+                        "tertiary-fixed": "#cde5ff",
+                        "error": "#ffb4ab",
+                        "secondary-fixed-dim": "#ffb3af",
+                        "surface-dim": "#10141a",
+                        "on-tertiary-fixed-variant": "#004b74",
+                        "on-secondary-fixed": "#410005",
+                        "on-secondary": "#68000d",
+                        "surface-container-highest": "#31353c",
+                        "on-surface": "#dfe2eb",
+                        "secondary": "#ffb3af",
+                        "surface-tint": "#3adfab",
+                        "on-primary-container": "#004d38",
+                        "tertiary": "#9fd1ff",
+                        "inverse-on-surface": "#2d3137",
+                        "surface-bright": "#353940",
+                        "inverse-surface": "#dfe2eb",
+                        "background": "#10141a",
+                        "surface-container-lowest": "#0a0e14",
+                        "outline": "#85948c",
+                        "on-primary-fixed-variant": "#00513b",
+                        "on-tertiary-fixed": "#001d31",
+                        "surface": "#10141a",
+                        "surface-container-low": "#181c22",
+                        "on-tertiary-container": "#00476e",
+                        "primary-container": "#00c896",
+                        "outline-variant": "#3c4a43",
+                        "on-error-container": "#ffdad6",
+                        "on-primary": "#003828",
+                        "inverse-primary": "#006c4f",
+                        "secondary-container": "#960519",
+                        "on-primary-fixed": "#002116",
+                        "on-secondary-container": "#ff9e99",
+                        "on-secondary-fixed-variant": "#920117",
+                        "tertiary-container": "#5ab8ff",
+                        "primary": "#42e5b0",
+                        "error-container": "#93000a",
+                        "tertiary-fixed-dim": "#93ccff",
+                        "on-background": "#dfe2eb",
+                        "primary-fixed-dim": "#3adfab",
+                        "primary-fixed": "#60fcc6",
+                        "secondary-fixed": "#ffdad7",
+                        "on-tertiary": "#003351",
+                        "surface-variant": "#31353c",
+                        "surface-container-high": "#262a31",
+                        "on-surface-variant": "#bbcac1",
+                        "surface-container": "#1c2026"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "lg": "24px",
+                        "sm": "8px",
+                        "base": "4px",
+                        "gutter": "20px",
+                        "xs": "4px",
+                        "container-max": "1200px",
+                        "xl": "40px"
+                    },
+                    "fontFamily": {
+                        "body-md": ["Inter"],
+                        "mono-md": ["JetBrains Mono"],
+                        "display-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "mono-lg": ["JetBrains Mono"],
+                        "headline-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-caps": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "mono-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "mono-lg": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                        "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "500" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .dot-typing {
+            position: relative;
+            left: -9999px;
+            width: 6px;
+            height: 6px;
+            border-radius: 5px;
+            background-color: #00c896;
+            color: #00c896;
+            box-shadow: 9984px 0 0 0 #00c896, 9999px 0 0 0 #00c896, 10014px 0 0 0 #00c896;
+            animation: dot-typing 1.5s infinite linear;
+        }
+
+        @keyframes dot-typing {
+            0% { box-shadow: 9984px 0 0 0 #00c896, 9999px 0 0 0 #00c896, 10014px 0 0 0 #00c896; }
+            16.667% { box-shadow: 9984px -6px 0 0 #00c896, 9999px 0 0 0 #00c896, 10014px 0 0 0 #00c896; }
+            33.333% { box-shadow: 9984px 0 0 0 #00c896, 9999px -6px 0 0 #00c896, 10014px 0 0 0 #00c896; }
+            50% { box-shadow: 9984px 0 0 0 #00c896, 9999px 0 0 0 #00c896, 10014px -6px 0 0 #00c896; }
+            66.667% { box-shadow: 9984px 0 0 0 #00c896, 9999px 0 0 0 #00c896, 10014px 0 0 0 #00c896; }
+            100% { box-shadow: 9984px 0 0 0 #00c896, 9999px 0 0 0 #00c896, 10014px 0 0 0 #00c896; }
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col md:flex-row antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- NavigationDrawer (Desktop) -->
+<aside class="hidden md:flex flex-col h-full p-md bg-surface border-r border-outline-variant shadow-xl w-80 fixed left-0 top-0 bottom-0 z-40">
+<div class="flex items-center gap-sm mb-xl">
+<span class="font-headline-sm text-headline-sm text-primary font-bold tracking-tight">SmartSpend</span>
+</div>
+<div class="flex items-center gap-md mb-xl p-sm rounded-lg hover:bg-surface-variant transition-colors duration-200 cursor-pointer border border-outline-variant hover:border-primary/30">
+<img alt="User Avatar" class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="A polished, professional corporate headshot of an individual in their early 30s, set against a dark, subtle high-tech background. The lighting is dramatic and moody, emphasizing a calm and intelligent demeanor. Deep shadows blend seamlessly with the modern financial aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA17tLElu1weAKGf4eRfCtNB9FOpcuI1yInb8JRLMCIpUIOeMDbPWoAWnttdfG3DCiTA1sqYGDM1o793ys9_51zMxdCSXphxMItl2tqaKW_pk-oDPnZtbUAhLc-vGrXXQI3wDLLKZ26u6cPORc1AMwaJ2gT_Z0X3G25Fvh2y8ux-I0MKKGjtNSOQ4k7515_ZjanMdjGIpmWtBe5XA3rKighGYDp6PxVFNGLMq2FFK8QvKOMnQ3wPJo1Yw"/>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">Premium Member</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant text-xs">ai-assistant@smartspend.io</span>
+</div>
+</div>
+<nav class="flex-1 space-y-sm">
+<a class="flex items-center gap-md px-md py-sm bg-primary-container text-on-primary-container rounded-full transition-colors duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="font-body-sm text-body-sm font-semibold">Ask AI</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-variant rounded-full transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">history</span>
+<span class="font-body-sm text-body-sm">History</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-variant rounded-full transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+<span class="font-body-sm text-body-sm">Reports</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-variant rounded-full transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">link</span>
+<span class="font-body-sm text-body-sm">Linked Accounts</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-variant rounded-full transition-colors duration-200 mt-auto" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-body-sm text-body-sm">Help</span>
+</a>
+</nav>
+</aside>
+<!-- TopAppBar (Mobile & Desktop) -->
+<header class="md:hidden flex justify-between items-center px-lg py-md w-full bg-background border-b border-outline-variant sticky top-0 z-40">
+<div class="flex items-center gap-sm">
+<img alt="User profile photo" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A polished, professional corporate headshot of an individual in their early 30s, set against a dark, subtle high-tech background. The lighting is dramatic and moody, emphasizing a calm and intelligent demeanor. Deep shadows blend seamlessly with the modern financial aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvl_O7T4aobkrf-gymcQTU9BlwXwnuVxN-JAHJ0pmuhX_DF1lAnKE6oUexYSCiJagAE4Ohq2F9hjlLQW98vyflYdOXPjYuFHsoKQeda0T3-7QsKtlUgoq2J0H3kSOuXntrYpC46BoXUG4TacrbXLPc3OmXsGCIf_zci3CYPdhSg-mR6TzlZ4AepTMagPakQ72ndPI_d5y3XXZIZ_faWROMpo1CC_66U3V2CZKH6YcF5v511zjJfwCYcg"/>
+</div>
+<span class="font-headline-md text-headline-md font-bold text-primary tracking-tight">SmartSpend</span>
+<button class="text-on-surface hover:opacity-80 transition-opacity duration-200">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col md:ml-80 h-[100dvh] relative overflow-hidden">
+<!-- Chat Area -->
+<div class="flex-1 overflow-y-auto p-md md:p-xl space-y-lg pb-32">
+<!-- Context Badge -->
+<div class="flex justify-center mb-xl">
+<span class="px-md py-xs bg-surface-container rounded-full border border-outline-variant text-on-surface-variant font-label-caps text-label-caps flex items-center gap-sm">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+                    End-to-End Encrypted Session
+                </span>
+</div>
+<!-- User Message -->
+<div class="flex justify-end w-full">
+<div class="max-w-[85%] md:max-w-[70%] bg-surface-container border border-outline-variant p-md rounded-2xl rounded-tr-sm">
+<p class="font-body-md text-body-md text-on-surface">
+                        I spent <span class="font-mono-md text-mono-md text-primary">2,500</span> on food today
+                    </p>
+</div>
+</div>
+<!-- AI Response -->
+<div class="flex justify-start w-full group">
+<div class="flex flex-col gap-sm max-w-[90%] md:max-w-[75%]">
+<div class="flex items-center gap-sm text-primary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="font-label-caps text-label-caps">SmartSpend AI</span>
+</div>
+<div class="bg-surface border border-outline-variant p-md rounded-2xl rounded-tl-sm shadow-sm group-hover:border-primary/30 transition-colors duration-300">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                            Got it! I've added <span class="font-mono-md text-mono-md text-primary bg-primary/10 px-1 rounded">Rs. 2,500</span> to your Dining category. 
+                        </p>
+<div class="mt-md p-md bg-surface-container-highest border border-outline-variant rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined text-[16px]">restaurant</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Monthly Food Budget</span>
+<span class="font-mono-md text-mono-md text-on-surface">Rs. 12,000 left</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-body-sm text-body-sm text-primary block">Good standing</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Typing Indicator -->
+<div class="flex justify-start w-full">
+<div class="flex flex-col gap-sm max-w-[90%] md:max-w-[75%]">
+<div class="bg-surface border border-outline-variant p-md rounded-2xl rounded-tl-sm shadow-sm w-16 h-12 flex items-center justify-center">
+<div class="dot-typing"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Input Area -->
+<div class="absolute bottom-0 left-0 right-0 p-md md:p-lg bg-gradient-to-t from-background via-background to-transparent pt-xl">
+<div class="max-w-4xl mx-auto relative">
+<div class="bg-surface-container border border-outline-variant rounded-xl flex items-end p-sm focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all duration-200 shadow-lg">
+<button class="p-sm text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">add_circle</span>
+</button>
+<textarea class="w-full bg-transparent border-none text-on-surface font-body-md text-body-md placeholder:text-on-surface-variant/50 focus:ring-0 resize-none max-h-32 min-h-[44px] py-sm px-sm" placeholder="Ask about your spending..." rows="1"></textarea>
+<button class="p-sm bg-primary text-on-primary rounded-lg hover:bg-primary-fixed transition-colors ml-sm flex-shrink-0 flex items-center justify-center h-10 w-10">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">send</span>
+</button>
+</div>
+<div class="text-center mt-sm">
+<span class="font-body-sm text-body-sm text-on-surface-variant/50 text-xs">AI can make mistakes. Verify important financial data.</span>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile) -->
+<!-- Suppressed on Chat interface to maximize canvas as per logic rules for focused/transactional intent -->
+</body></html>

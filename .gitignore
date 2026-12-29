@@ -1,0 +1,13 @@
+# Local backup of the frontend's old nested git repo
+.git-nested-backup/
+
+# Secrets
+.env
+.env.*
+!.env.example
+application-secrets.yaml
+private_key.pem
+
+# Editor tooling
+.idea/
+.github/modernize/

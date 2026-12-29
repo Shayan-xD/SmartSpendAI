@@ -1,0 +1,9 @@
+The app is running on your phone over Wi-Fi.
+From now on, your daily workflow is just:
+
+- adb connect 192.168.2.17:5555
+- adb -s 192.168.2.17:5555 reverse tcp:8081      tcp:8081
+- npm start
+
+Open the app on your phone
+No USB cable needed.

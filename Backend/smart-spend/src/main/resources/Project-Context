@@ -1,0 +1,990 @@
+You are working on an existing backend application called SmartSpend.
+
+Your job is to understand the complete system architecture, domain model,
+relationships, responsibilities, and AI processing pipeline before suggesting
+changes or writing code.
+
+Do not redesign the architecture unless explicitly asked.
+Do not invent entities, fields, relationships, services, or business rules that
+are not described here.
+The AI layer is an interpretation layer over the existing backend. Java/Spring
+Boot remains responsible for business logic, validation, persistence, and
+database operations.
+
+==================================================
+1. APPLICATION OVERVIEW
+==================================================
+
+SmartSpend is a personal financial management application.
+
+A user can:
+
+- record expenses
+- record income
+- create and manage budgets
+- create and manage saving goals
+- organize expenses using categories
+- retrieve financial information
+- analyze spending and savings
+- interact with the system using natural-language AI
+
+The backend is built with:
+
+- Java 21
+- Spring Boot 4
+- Spring Data JPA
+- PostgreSQL
+- Flyway
+- Spring Security
+- JWT authentication
+- Spring AI
+- an OpenAI-compatible AI provider
+- Jackson for JSON mapping
+- MapStruct for entity/DTO mapping
+
+The AI is not the source of truth for financial data.
+The database and backend services are the source of truth.
+
+The fundamental architectural principle is:
+
+    USER LANGUAGE
+        ↓
+    AI UNDERSTANDING
+        ↓
+    STRUCTURED ACTION
+        ↓
+    JAVA DISPATCHER
+        ↓
+    DOMAIN SERVICE
+        ↓
+    DATABASE
+        ↓
+    BACKEND RESULT
+        ↓
+    RESPONSE AI
+        ↓
+    NATURAL LANGUAGE RESPONSE
+
+The AI decides WHAT the user wants.
+The Java backend decides HOW that operation is performed.
+
+==================================================
+2. CORE DOMAIN ENTITIES
+==================================================
+
+The main financial entities are:
+
+- User
+- Category
+- Expense
+- Income
+- Budget
+- SavingGoal
+
+There are also AI-specific entities:
+
+- AiConversation
+- AiMessage
+
+--------------------------------------------------
+USER
+--------------------------------------------------
+
+User is the owner of all personal financial data.
+
+A user can have:
+
+- many expenses
+- many incomes
+- many budgets
+- many saving goals
+- access to categories
+- many AI conversations
+
+The authenticated user's identity comes from JWT authentication.
+
+The client does not decide which user owns the financial data.
+
+The backend obtains the authenticated user ID from the JWT and passes that
+user ID into the relevant service operations.
+
+Therefore:
+
+    JWT
+      ↓
+    authenticated user
+      ↓
+    userId
+      ↓
+    domain service
+      ↓
+    user's own data
+
+Financial data must always be scoped to the authenticated user.
+
+--------------------------------------------------
+CATEGORY
+--------------------------------------------------
+
+Category classifies expenses.
+
+Examples of categories include:
+
+- Food
+- Bills
+- Shopping
+- Fuel
+- Entertainment
+- Healthcare
+- Travel
+
+An expense belongs to a category.
+
+Conceptually:
+
+    Category 1 ──────── many Expenses
+
+Categories are used when creating, retrieving, grouping, or analyzing
+expenses.
+
+When AI identifies a category from natural language, the AI should identify
+the semantic category, but the backend is responsible for resolving that
+category against the actual category stored in the database.
+
+The AI should not invent database category IDs.
+
+--------------------------------------------------
+EXPENSE
+--------------------------------------------------
+
+Expense represents money spent by the user.
+
+An expense can contain information such as:
+
+- title/description
+- amount
+- expense date
+- payment method
+- notes
+- category
+- timestamps
+
+Conceptually:
+
+    User
+      │
+      └──── many Expenses
+                  │
+                  └──── one Category
+
+Expense operations include:
+
+- create expense
+- retrieve expense(s)
+- update expense
+- delete expense
+- analyze/group expenses
+
+The ExpenseService owns expense business operations.
+
+The ExpenseRepository performs persistence operations for expenses.
+
+The AI does not directly access ExpenseRepository.
+
+The normal flow is:
+
+    AI
+      ↓
+    AiActionResponse
+      ↓
+    AiActionDispatcher
+      ↓
+    ExpenseService
+      ↓
+    ExpenseRepository
+      ↓
+    PostgreSQL
+
+--------------------------------------------------
+INCOME
+--------------------------------------------------
+
+Income represents money received by the user.
+
+An income belongs to a user and contains information such as:
+
+- source/title
+- amount
+- income date
+- notes
+- timestamps
+
+Conceptually:
+
+    User
+      │
+      └──── many Incomes
+
+Income operations include:
+
+- create income
+- retrieve income(s)
+- update income
+- delete income
+
+The IncomeService owns income business operations.
+
+The IncomeRepository owns database access.
+
+The AI does not directly manipulate income entities.
+
+--------------------------------------------------
+BUDGET
+--------------------------------------------------
+
+Budget represents a user's spending limit/planned amount.
+
+A budget is associated with a user and a category and applies to a period,
+such as a month.
+
+Conceptually:
+
+    User
+      │
+      └──── many Budgets
+                  │
+                  └──── Category
+
+Budget operations include:
+
+- create budget
+- retrieve budget(s)
+- update budget
+- delete budget
+- retrieve budget information
+
+Budget business rules belong to BudgetService.
+
+The repository is responsible only for persistence/querying.
+
+AI should interpret natural language such as requests to create, update, or
+retrieve budgets, but should not implement budget calculations itself.
+
+--------------------------------------------------
+SAVING GOAL
+--------------------------------------------------
+
+SavingGoal represents a user's target for saving money.
+
+A saving goal can represent something such as saving for a laptop, trip, or
+other target.
+
+It contains information such as:
+
+- title
+- target amount
+- target date/deadline
+- progress/relevant financial information
+- timestamps
+
+Conceptually:
+
+    User
+      │
+      └──── many SavingGoals
+
+SavingGoal operations include:
+
+- create saving goal
+- retrieve saving goal(s)
+- update saving goal
+- delete saving goal
+
+SavingGoalService owns the business operations.
+
+SavingGoalRepository owns persistence.
+
+The AI interprets natural language into the appropriate saving-goal action.
+
+==================================================
+3. FINANCIAL ANALYSIS
+==================================================
+
+Financial analysis is separate from basic CRUD operations.
+
+FinancialAnalysisService provides derived financial information rather than
+directly representing a database entity.
+
+Examples include:
+
+- financial summary
+- total income
+- total expenses
+- net savings
+- spending by category
+- expense comparisons
+
+A fundamental calculation such as:
+
+    net savings = total income - total expenses
+
+belongs to backend financial logic.
+
+The AI should NOT independently calculate financial values when the backend
+can provide the authoritative result.
+
+The flow is:
+
+    AI request
+       ↓
+    AiActionDispatcher
+       ↓
+    FinancialAnalysisService
+       ↓
+    repositories/database
+       ↓
+    calculated result
+       ↓
+    AiActionResult
+       ↓
+    response AI
+
+The response AI should explain backend-provided financial results rather than
+inventing its own numbers.
+
+==================================================
+4. DOMAIN SERVICES AND REPOSITORIES
+==================================================
+
+Each domain follows the normal Spring service/repository architecture.
+
+Conceptually:
+
+    Controller
+       ↓
+    Service
+       ↓
+    Repository
+       ↓
+    Database
+
+Services contain business operations.
+
+Repositories contain database access.
+
+Examples:
+
+    ExpenseService
+        ↓
+    ExpenseRepository
+
+    IncomeService
+        ↓
+    IncomeRepository
+
+    BudgetService
+        ↓
+    BudgetRepository
+
+    SavingGoalService
+        ↓
+    SavingGoalRepository
+
+    CategoryService
+        ↓
+    CategoryRepository
+
+    FinancialAnalysisService
+        ↓
+    relevant repositories
+
+The AI layer must use these services rather than bypassing them.
+
+==================================================
+5. DTOs
+==================================================
+
+The application uses request/response DTOs between layers.
+
+Domain-specific request DTOs represent valid backend operations.
+
+For example, an expense creation request contains the fields required by the
+ExpenseService to create an expense.
+
+The AI does NOT need to produce the exact domain request DTO directly.
+
+Instead, the AI produces a generic AI action envelope:
+
+    AiActionResponse
+
+The dispatcher converts the AI's generic data into the appropriate domain
+request DTO.
+
+Therefore:
+
+    Natural language
+         ↓
+    AiActionResponse
+         ↓
+    domain-specific request DTO
+         ↓
+    domain service
+
+This keeps the AI layer decoupled from the internal service implementation.
+
+==================================================
+6. AI ACTION RESPONSE
+==================================================
+
+The first AI returns:
+
+    AiActionResponse(
+        String action,
+        Map<String, Object> data
+    )
+
+The action identifies WHAT operation should be performed.
+
+The data contains the information required for that operation.
+
+Conceptually:
+
+    {
+        "action": "...",
+        "data": { ... }
+    }
+
+The exact action names correspond to operations supported by the dispatcher.
+
+Examples include actions for:
+
+- expense creation
+- expense retrieval
+- expense update
+- expense deletion
+- income creation
+- income retrieval
+- income update
+- income deletion
+- budget creation
+- budget retrieval
+- budget update
+- budget deletion
+- saving-goal creation
+- saving-goal retrieval
+- saving-goal update
+- saving-goal deletion
+- financial analysis
+
+The AI's responsibility ends at producing a valid structured action.
+
+It does not execute the action.
+
+==================================================
+7. AI ACTION DISPATCHER
+==================================================
+
+AiActionDispatcher is the bridge between AI intent and the backend.
+
+Its responsibility is:
+
+    AiActionResponse
+          ↓
+    determine action
+          ↓
+    extract/convert data
+          ↓
+    call correct domain service
+          ↓
+    return backend result
+
+For example:
+
+    CREATE_EXPENSE
+          ↓
+    convert AI data into ExpenseCreateRequest
+          ↓
+    resolve category if necessary
+          ↓
+    ExpenseService.createExpense(...)
+          ↓
+    backend result
+
+The dispatcher is responsible for routing.
+
+It should not contain the complete business logic of expenses, budgets,
+incomes, etc.
+
+That logic belongs in the respective domain services.
+
+==================================================
+8. AI ACTION RESULT
+==================================================
+
+After the dispatcher performs the operation, it produces:
+
+    AiActionResult(
+        AiActionStatus status,
+        String message,
+        Object data
+    )
+
+This represents what actually happened in the backend.
+
+It may communicate:
+
+- success/failure
+- backend message
+- created/updated/retrieved data
+- other operation results
+
+This is important because the response AI should base its response on the
+actual backend result.
+
+The response AI must not assume that an operation succeeded merely because
+the first AI requested it.
+
+==================================================
+9. AI CONVERSATION SYSTEM
+==================================================
+
+The AI conversation system consists of:
+
+- AiConversationEntity
+- AiMessageEntity
+- AiConversationService
+- AiConversationRepository
+- AiMessageRepository
+
+The relationship is:
+
+    User
+      │
+      └──── many AiConversations
+                    │
+                    └──── many AiMessages
+
+An AiConversation represents a chat/session.
+
+An AiMessage represents one message inside that conversation.
+
+Each message has:
+
+- conversation
+- role
+- content
+- sequence number
+- creation timestamp
+
+The role identifies whether the message came from:
+
+- USER
+- ASSISTANT
+
+Messages are retrieved in sequence order.
+
+When processing a request, the system:
+
+1. identifies the conversation
+2. loads previous messages
+3. converts them into Spring AI Message objects
+4. adds the current user message
+5. sends the conversation context to the extraction AI
+
+After successful processing:
+
+1. save the current USER message
+2. save the final ASSISTANT response
+
+This allows multi-turn interaction.
+
+For example:
+
+    USER:
+    I spent 2500 on food.
+
+    ASSISTANT:
+    Added your Rs. 2,500 food expense.
+
+    USER:
+    Actually make it 3000.
+
+The second request can be interpreted using the previous conversation context.
+
+Conversation history is contextual information.
+It is not itself the financial database.
+
+The actual expense remains stored in the Expense entity/table.
+
+==================================================
+10. AISERVICE
+==================================================
+
+AiService is the orchestrator of the AI pipeline.
+
+AiServiceImpl performs the complete process:
+
+    1. Get conversation
+    2. Load conversation history
+    3. Convert history to Spring AI messages
+    4. Add current user message
+    5. build system prompt with current date
+    6. call extraction AI
+    7. parse AiActionResponse
+    8. send action to AiActionDispatcher
+    9. receive AiActionResult
+    10. build response context
+    11. call response AI
+    12. save user message
+    13. save assistant response
+    14. return final response
+
+AiService therefore coordinates the process but should not contain domain
+business logic.
+
+==================================================
+11. EXTRACTION AI
+==================================================
+
+The first AI has one primary responsibility:
+
+UNDERSTAND THE USER'S NATURAL-LANGUAGE REQUEST.
+
+It must determine:
+
+- what the user wants
+- which entity is involved
+- which operation is intended
+- what information is explicitly provided
+- what information can be safely inferred
+- which information comes from conversation context
+- what information is missing or ambiguous
+
+It then produces:
+
+    AiActionResponse
+
+The extraction AI does NOT:
+
+- access the database
+- execute services
+- create entities
+- update entities
+- delete entities
+- perform authoritative financial calculations
+- invent database IDs
+- pretend an operation succeeded
+
+It translates natural language into a backend action.
+
+==================================================
+12. RESPONSE AI
+==================================================
+
+The second AI has a different responsibility.
+
+It receives:
+
+- user's latest message
+- selected backend action
+- AiActionResult
+
+Its responsibility is to communicate the backend result naturally to the user.
+
+It should:
+
+- be conversational
+- be concise
+- accurately reflect backend results
+- explain successful operations clearly
+- explain failures clearly
+- avoid inventing information
+
+It must not independently perform backend operations.
+
+It should not replace backend business logic.
+
+==================================================
+13. AICONFIG / CHATCLIENT
+==================================================
+
+AiConfig creates the Spring AI ChatClient.
+
+The ChatClient is the application's interface to the configured AI model.
+
+AiServiceImpl uses the ChatClient for two logically separate calls:
+
+    ChatClient
+       ↓
+    Extraction AI
+
+and:
+
+    ChatClient
+       ↓
+    Response AI
+
+The model/provider configuration determines which model receives these
+requests, while the application's AI architecture remains the same.
+
+==================================================
+14. COMPLETE REQUEST FLOW
+==================================================
+
+A normal AI request follows this path:
+
+    Authenticated HTTP request
+            ↓
+       AiController
+            ↓
+       AiService
+            ↓
+    AiConversationService
+            ↓
+    conversation history
+            ↓
+       Extraction AI
+            ↓
+    AiActionResponse
+            ↓
+    AiActionDispatcher
+            ↓
+    Domain Service
+            ↓
+    Repository
+            ↓
+       PostgreSQL
+            ↓
+    AiActionResult
+            ↓
+      Response AI
+            ↓
+    Natural-language response
+            ↓
+    Save USER message
+            ↓
+    Save ASSISTANT message
+            ↓
+        Controller
+            ↓
+         Client
+
+==================================================
+15. IMPORTANT SEPARATION OF RESPONSIBILITIES
+==================================================
+
+The following boundaries must remain clear.
+
+AI:
+    Understands natural language and identifies intent/data.
+
+Dispatcher:
+    Routes an AI action to the correct backend operation.
+
+Domain Services:
+    Contain actual application/business logic.
+
+Repositories:
+    Perform persistence/database access.
+
+Entities:
+    Represent persistent domain data.
+
+Conversation entities:
+    Represent AI conversation history, not financial truth.
+
+Response AI:
+    Communicates backend results to the user.
+
+Database:
+    Stores the authoritative financial state.
+
+Therefore the core principle is:
+
+    AI understands.
+    Dispatcher routes.
+    Services decide.
+    Repositories persist.
+    Database stores truth.
+    Response AI communicates.
+
+==================================================
+16. NATURAL LANGUAGE IS NOT STRUCTURED INPUT
+==================================================
+
+Users are not expected to speak in predefined templates.
+
+The user may express the same intent in many ways.
+
+For example, an expense could be expressed as:
+
+    "I spent 1200 on pizza."
+
+    "I ate pizza for 1200."
+
+    "Had pizza at Pizza Hut, cost me 1200."
+
+    "Just paid 1200 for pizza."
+
+    "Pizza Hut charged me 1200."
+
+These are natural-language variations of the same underlying intent.
+
+The AI must understand meaning rather than depend on exact phrases.
+
+The system prompt should therefore define:
+
+- principles
+- entity relationships
+- action semantics
+- field meanings
+- inference rules
+- context rules
+- ambiguity rules
+- missing-information rules
+- date rules
+- category rules
+- output constraints
+
+It should NOT attempt to enumerate every possible sentence a user might say.
+
+Examples may be used sparingly to clarify difficult rules, but examples are
+not the primary mechanism for defining the application's business logic.
+
+==================================================
+17. CONTEXT AND CONVERSATION
+==================================================
+
+Conversation history exists to provide context.
+
+Previous messages should be used when the current message depends on them.
+
+The AI should distinguish between:
+
+    relevant previous context
+
+and:
+
+    unrelated previous conversation.
+
+A conversation may naturally contain multiple financial topics.
+
+For example:
+
+    expense → budget → income → saving goal → expense analysis
+
+This does not automatically require a new conversation.
+
+The AI must determine whether the current message continues an existing
+context or introduces an unrelated request.
+
+The current user message always has priority over stale or irrelevant
+context.
+
+==================================================
+18. DATE HANDLING
+==================================================
+
+The system provides the current date to the extraction AI.
+
+Relative dates such as:
+
+- today
+- yesterday
+- tomorrow
+- this week
+- this month
+- last month
+- this year
+
+must be interpreted relative to the supplied current date.
+
+The AI should convert relative dates into explicit dates or appropriate
+period representations expected by the backend.
+
+The AI should never assume the current date from training data.
+
+==================================================
+19. CORE DESIGN PHILOSOPHY
+==================================================
+
+SmartSpend is NOT an AI that independently manages finances.
+
+It is a conventional financial backend with an AI natural-language interface.
+
+The AI is effectively another input mechanism.
+
+Traditional input:
+
+    HTTP JSON
+       ↓
+    DTO
+       ↓
+    Service
+       ↓
+    Database
+
+AI input:
+
+    Natural language
+       ↓
+    AI interpretation
+       ↓
+    AiActionResponse
+       ↓
+    Dispatcher
+       ↓
+    DTO
+       ↓
+    Service
+       ↓
+    Database
+
+Both ultimately use the same backend business logic.
+
+The AI layer should therefore remain thin, predictable, and constrained.
+
+The backend is authoritative.
+
+==================================================
+20. WHAT YOU ARE HELPING WITH
+==================================================
+
+When working on SmartSpend, understand all of the above architecture before
+making suggestions.
+
+In particular, when designing or improving AiSystemPrompt, focus on teaching
+the model HOW TO REASON WITH THIS SYSTEM:
+
+- how natural language maps to financial intent
+- how entities relate to one another
+- how actions map to backend operations
+- how conversation context should be used
+- when information can be inferred
+- when information is missing
+- when clarification is required
+- how dates are resolved
+- how categories are resolved
+- what the backend expects
+- what the AI must never invent
+- what the AI must return
+
+Do not solve these problems by creating a huge list of example user messages.
+
+The objective is to create a compact set of strong principles and rules that
+allow the model to generalize across natural human language.
+
+The final structured output of the extraction AI must conform to:
+
+    AiActionResponse(
+        action,
+        data
+    )
+
+The backend then takes responsibility for executing that action and returning:
+
+    AiActionResult(
+        status,
+        message,
+        data
+    )
