@@ -128,7 +128,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    height: 0,
+    // Android hides text in a zero-height row, so the row is one line tall and
+    // moved down by half, which puts its middle on the tick.
+    height: type.caption.lineHeight,
+    marginBottom: -type.caption.lineHeight / 2,
     flexDirection: 'row',
     alignItems: 'center',
   },

@@ -97,7 +97,7 @@ const ProfileScreen = ({ navigation }) => {
             leading={<RowIcon name="coins" />}
             leadingWidth={icons.md}
             title="Currency"
-            meta="Changes the symbol, not the amounts"
+            meta="Changes the symbol only"
             trailing={
               <>
                 <RowValue>{currency}</RowValue>
