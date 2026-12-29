@@ -5,12 +5,14 @@ import { borders, colors, layout, radii, spacing, type } from '../theme';
 
 // The only text input in the app: label above a filled box whose edge turns apricot
 // on focus. secure adds a Show/Hide toggle. right puts a node inside the box.
+// error shows a message under the box and turns its edge red.
 // Any other TextInput props pass straight through.
 const TextField = ({
   label,
   secure = false,
   multiline = false,
   right,
+  error,
   style,
   onFocus,
   onBlur,
@@ -27,6 +29,7 @@ const TextField = ({
           styles.field,
           multiline && styles.fieldMultiline,
           focused && styles.fieldFocused,
+          !!error && styles.fieldError,
         ]}
       >
         <TextInput
@@ -59,6 +62,11 @@ const TextField = ({
         )}
         {right}
       </View>
+      {!!error && (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      )}
     </View>
   );
 };
@@ -79,6 +87,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   fieldFocused: { borderColor: colors.accent },
+  fieldError: { borderColor: colors.danger },
+  error: { ...type.small, color: colors.danger, marginTop: spacing.xs },
   fieldMultiline: { alignItems: 'flex-end', padding: spacing.xxs },
   // No lineHeight: Android misplaces the caret in single-line inputs that set one.
   input: {

@@ -8,11 +8,15 @@ import Button from '../components/Button';
 import TextField from '../components/TextField';
 import { spacing } from '../theme';
 
+// Same minimum as RegisterRequest in the backend.
+const MIN_PASSWORD_LENGTH = 8;
+
 const RegisterScreen = ({ navigation }) => {
   const { login } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
@@ -20,11 +24,10 @@ const RegisterScreen = ({ navigation }) => {
       Toast.show({ type: 'error', text1: 'Please fill in all fields' });
       return;
     }
-    if (password.length < 6) {
-      Toast.show({
-        type: 'error',
-        text1: 'Password must be at least 6 characters',
-      });
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+      );
       return;
     }
     setLoading(true);
@@ -68,8 +71,12 @@ const RegisterScreen = ({ navigation }) => {
       <TextField
         label="Password"
         value={password}
-        onChangeText={setPassword}
-        placeholder="At least 6 characters"
+        onChangeText={value => {
+          setPassword(value);
+          setPasswordError('');
+        }}
+        placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+        error={passwordError}
         secure
       />
 
