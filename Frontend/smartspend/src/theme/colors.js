@@ -1,22 +1,34 @@
 // Warm dark palette. This is the only file in the app that holds colour values.
+// Every text colour passes WCAG AA (4.5:1) on bg, surface and surfaceHigh.
 
 const colors = {
+  // Backgrounds
   bg: '#1A1620', // screen background, tab bar, status bar
-  surface: '#241E2B', // raised: assistant bubble, input fill, toasts, sheets
-  surfaceHigh: '#2E2736', // pressed rows, progress track, sheet handle
-  hairline: '#3A3243', // dividers, underlines, borders
+  surface: '#241E2B', // cards, inputs, sheets, toasts, assistant bubble
+  surfaceHigh: '#2E2736', // pressed rows, chips, tracks, skeletons
 
+  // Borders
+  hairline: '#3A3243', // dividers and card edges
+  outline: '#7A6F84', // input edges, 3:1 against every background
+
+  // Text levels
   text: '#F1EBE1', // warm cream
   textSecondary: '#B3A9BA',
-  textMuted: '#8E8497', // lifted from #7F7589 to pass 4.5:1 on bg and surface
+  textMuted: '#9C92A5',
 
-  accent: '#F0A35E', // warm apricot: buttons, active tab, user bubble
-  onAccent: '#1A1620', // text and icons on accent
+  // Brand
+  accent: '#F0A35E', // warm apricot: primary actions, active tab, user bubble
+  onAccent: '#1A1620',
 
-  expense: '#E07A6B', // soft coral: expenses, over budget
-  income: '#E8CE8A', // pale gold: income, positive, goal progress
-  warning: '#E8B04A', // amber: budget close to its limit
-  danger: '#D2604F', // deeper coral: errors
+  // Meaning. Each hue has one job, and a dark tint for tag backgrounds.
+  income: '#A8C48E', // sage: money in
+  expense: '#E88474', // coral: money out
+  success: '#A8C48E',
+  successSoft: '#2C3029',
+  warning: '#EBC15A', // amber: close to a limit
+  warningSoft: '#383024',
+  danger: '#E88474', // over a limit, errors
+  dangerSoft: '#3A2529',
 
   overlay: 'rgba(10, 8, 12, 0.6)', // scrim behind bottom sheets
 };

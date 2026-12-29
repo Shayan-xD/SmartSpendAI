@@ -1,8 +1,8 @@
 const radii = {
-  sm: 6,
-  md: 10, // buttons, inputs
-  lg: 16, // chat bubbles, sheet top corners
-  full: 999,
+  sm: 6, // tags, bubble tails, skeleton lines
+  md: 12, // buttons, inputs
+  lg: 16, // cards, sheets, chat bubbles
+  full: 999, // chips, bars, round icons
 };
 
 export default radii;

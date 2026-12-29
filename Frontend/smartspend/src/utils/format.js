@@ -1,34 +1,40 @@
 // Display formatting shared by the redesigned screens.
 
 const MONTHS = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 /**
  * "Rs. 1,200" or "Rs. 1,250.50". Whole amounts have no decimals.
- * sign: 'negative' prefixes "-", 'positive' prefixes "+".
+ * sign: 'negative' prefixes a minus, 'positive' prefixes "+".
+ * decimals: true always shows two decimals, for columns that mix both.
  */
-export const formatMoney = (amount, { sign } = {}) => {
+export const formatMoney = (amount, { sign, decimals = false } = {}) => {
   const value = Math.abs(Number(amount) || 0);
-  const whole = Number.isInteger(value);
+  const whole = !decimals && Number.isInteger(value);
   const text = value.toLocaleString('en-PK', {
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: whole ? 0 : 2,
   });
-  const prefix = sign === 'negative' ? '-' : sign === 'positive' ? '+' : '';
+  const prefix =
+    sign === 'negative' ? '\u2212' : sign === 'positive' ? '+' : '';
   return `${prefix}Rs. ${text}`;
 };
+
+/** True if any amount in a column has a fraction, so all of them should show decimals. */
+export const needsDecimals = amounts =>
+  amounts.some(amount => !Number.isInteger(Number(amount) || 0));
 
 /**
  * Parses a backend LocalDate as a LOCAL calendar date.
@@ -71,8 +77,7 @@ export const formatMonthYear = date =>
 export const formatShortDate = value => {
   const date = parseLocalDate(value);
   if (!date) return '';
-  const month = MONTHS[date.getMonth()];
-  return `${date.getDate()} ${month[0]}${month.slice(1).toLowerCase()}`;
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 };
 
 const PAYMENT_METHODS = {
@@ -92,16 +97,16 @@ export const formatPaymentMethod = method =>
 const startOfDay = date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
-/** "12 OCT 2026" */
+/** "12 Oct 2026" */
 export const formatDayLabel = date =>
   `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 
-/** "TODAY", "YESTERDAY" or "12 OCT 2026". */
+/** "Today", "Yesterday" or "12 Oct 2026". */
 export const dayGroupLabel = (date, now = new Date()) => {
-  if (!date) return 'NO DATE';
+  if (!date) return 'No date';
   const diffDays = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
-  if (diffDays === 0) return 'TODAY';
-  if (diffDays === 1) return 'YESTERDAY';
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
   return formatDayLabel(date);
 };
 

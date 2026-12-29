@@ -10,48 +10,28 @@ export const fonts = {
 // Lining, equal-width digits so amounts line up in columns.
 const tabular = { fontVariant: ['tabular-nums'] };
 
+const style = (fontFamily, fontSize, lineHeight, extra) => ({
+  fontFamily,
+  fontSize,
+  lineHeight,
+  ...extra,
+});
+
 export const type = {
-  display: {
-    fontFamily: fonts.semibold,
-    fontSize: 44,
-    lineHeight: 52,
-    letterSpacing: -1.5,
-    ...tabular,
-  },
-  headline: {
-    fontFamily: fonts.semibold,
-    fontSize: 40,
-    lineHeight: 48,
-    letterSpacing: -1.2,
-  },
-  title: {
-    fontFamily: fonts.semibold,
-    fontSize: 32,
-    lineHeight: 40,
-    letterSpacing: -0.8,
-  },
-  heading: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 26 },
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 24 },
-  bodyStrong: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 24 },
-  small: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 20 },
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 16,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-  },
-  amount: {
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    lineHeight: 22,
-    ...tabular,
-  },
-  amountLg: {
-    fontFamily: fonts.medium,
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: -0.5,
-    ...tabular,
-  },
+  // Words
+  headline: style(fonts.semibold, 34, 42, { letterSpacing: -0.9 }), // sign in, register
+  title: style(fonts.semibold, 28, 36, { letterSpacing: -0.6 }), // screen titles
+  heading: style(fonts.semibold, 18, 24, { letterSpacing: -0.2 }), // sections
+  body: style(fonts.regular, 15, 22),
+  bodyStrong: style(fonts.medium, 15, 22),
+  button: style(fonts.semibold, 15, 20),
+  label: style(fonts.medium, 13, 18), // field labels, chips, day headers
+  small: style(fonts.regular, 13, 18),
+  caption: style(fonts.medium, 12, 16), // tags, tab labels, fine print
+
+  // Money and other figures
+  display: style(fonts.semibold, 40, 48, { letterSpacing: -1.2, ...tabular }),
+  amountLg: style(fonts.semibold, 18, 24, { letterSpacing: -0.2, ...tabular }),
+  amount: style(fonts.medium, 15, 22, tabular),
+  amountSm: style(fonts.medium, 13, 18, tabular),
 };
