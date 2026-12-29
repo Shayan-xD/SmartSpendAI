@@ -5,7 +5,7 @@ import Divider from './Divider';
 import FadeIn from './FadeIn';
 import { colors, layout, radii, spacing, type } from '../theme';
 
-const Block = ({ width, height, style }) => (
+export const Block = ({ width, height, style }) => (
   <View style={[styles.block, { width, height }, style]} />
 );
 

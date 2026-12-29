@@ -133,6 +133,37 @@ const ICONS = {
     </>
   ),
 
+  user: (
+    <>
+      <Circle cx={12} cy={8} r={4} />
+      <Path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </>
+  ),
+  lock: (
+    <>
+      <Rect x={5} y={11} width={14} height={9} rx={2} />
+      <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  coins: (
+    <>
+      <Circle cx={9} cy={9} r={6} />
+      <Path d="M16.5 9.6a6 6 0 1 1-6.9 6.9" />
+    </>
+  ),
+  arrowUp: (
+    <>
+      <Path d="M12 19V5" />
+      <Path d="M6 11l6-6 6 6" />
+    </>
+  ),
+  arrowDown: (
+    <>
+      <Path d="M12 5v14" />
+      <Path d="M6 13l6 6 6-6" />
+    </>
+  ),
+
   // Tab bar
   home: (
     <>

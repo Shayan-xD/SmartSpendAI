@@ -30,7 +30,7 @@ const Amount = ({
   <Text
     style={[styles.base, SIZES[size], { color: TONES[tone] }, style]}
     numberOfLines={1}
-    adjustsFontSizeToFit={size === 'display'}
+    adjustsFontSizeToFit={size === 'display' || size === 'lg'}
   >
     {formatMoney(value, { sign, decimals })}
   </Text>

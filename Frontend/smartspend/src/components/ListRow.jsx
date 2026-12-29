@@ -8,6 +8,7 @@ import { colors, layout, spacing, type } from '../theme';
 // With onPress the row highlights while it is held.
 const ListRow = ({
   leading,
+  leadingWidth = layout.rowIcon,
   title,
   meta,
   trailing,
@@ -38,7 +39,9 @@ const ListRow = ({
 
   return (
     <View>
-      {divider && <Divider style={leading && styles.inset} />}
+      {divider && (
+        <Divider style={leading && { marginLeft: leadingWidth + spacing.sm }} />
+      )}
       {onPress ? (
         <Pressable
           onPress={onPress}
@@ -63,7 +66,6 @@ const ListRow = ({
 };
 
 const styles = StyleSheet.create({
-  inset: { marginLeft: layout.rowIcon + spacing.sm },
   // The negative margin lets the pressed highlight reach the card's edges.
   row: {
     flexDirection: 'row',
