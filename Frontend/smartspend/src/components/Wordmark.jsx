@@ -1,18 +1,31 @@
 import React from 'react';
-import { Text, StyleSheet } from 'react-native';
-import { colors, type } from '../theme';
+import { StyleSheet, Text, View } from 'react-native';
+import Logo from './Logo';
+import { colors, spacing, type } from '../theme';
 
-// Text-only wordmark: "smartspend" with an apricot full stop. size: 'md' | 'lg'.
-const Wordmark = ({ size = 'md' }) => (
-  <Text style={[styles.text, size === 'lg' && styles.large]}>
-    smartspend<Text style={styles.dot}>.</Text>
-  </Text>
-);
+// Mark and name side by side, as in Design/logo. size: 'md' | 'lg'.
+const Wordmark = ({ size = 'md' }) => {
+  const large = size === 'lg';
+  return (
+    <View
+      style={styles.row}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="SmartSpend AI"
+    >
+      <Logo size={large ? 48 : 32} />
+      <Text style={[styles.text, large && styles.large]}>
+        SmartSpend <Text style={styles.ai}>AI</Text>
+      </Text>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   text: { ...type.heading, color: colors.text },
   large: { ...type.title },
-  dot: { color: colors.accent },
+  ai: { color: colors.accent },
 });
 
 export default Wordmark;
