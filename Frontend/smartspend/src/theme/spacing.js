@@ -22,6 +22,7 @@ export const layout = {
   controlSm: 40, // small buttons and chips
   touch: 44, // smallest touch target
   rowIcon: 40, // category icon circle in list rows
+  avatar: 72, // initials on the profile
   bar: 6, // progress bar thickness
   tabBar: 60, // tab bar height above the system inset
   measure: 300, // widest line of supporting text

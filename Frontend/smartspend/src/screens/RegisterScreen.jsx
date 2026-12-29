@@ -7,9 +7,7 @@ import AuthLayout from '../components/AuthLayout';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
 import { spacing } from '../theme';
-
-// Same minimum as RegisterRequest in the backend.
-const MIN_PASSWORD_LENGTH = 8;
+import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from '../utils/validation';
 
 const RegisterScreen = ({ navigation }) => {
   const { login } = useAuth();
@@ -25,9 +23,7 @@ const RegisterScreen = ({ navigation }) => {
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setPasswordError(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
-      );
+      setPasswordError(PASSWORD_TOO_SHORT);
       return;
     }
     setLoading(true);

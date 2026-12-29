@@ -31,6 +31,7 @@ export const type = {
 
   // Money and other figures
   display: style(fonts.semibold, 40, 48, { letterSpacing: -1.2, ...tabular }),
+  figure: style(fonts.semibold, 22, 28, { letterSpacing: -0.4, ...tabular }), // this month's totals
   amountLg: style(fonts.semibold, 18, 24, { letterSpacing: -0.2, ...tabular }),
   amount: style(fonts.medium, 15, 22, tabular),
   amountSm: style(fonts.medium, 13, 18, tabular),

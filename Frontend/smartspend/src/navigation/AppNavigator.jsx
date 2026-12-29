@@ -7,6 +7,9 @@ import ExpensesScreen from '../screens/ExpensesScreen';
 import BudgetsScreen from '../screens/BudgetsScreen';
 import GoalsScreen from '../screens/GoalsScreen';
 import ChatScreen from '../screens/ChatScreen';
+import ProfileScreen from '../screens/ProfileScreen';
+import EditNameScreen from '../screens/EditNameScreen';
+import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 import Icon from '../components/icons/Icon';
 import useReducedMotion from '../hooks/useReducedMotion';
 import { borders, colors, icons, layout, spacing, type } from '../theme';
@@ -64,6 +67,11 @@ const MainTabs = () => {
         component={GoalsScreen}
         options={{ tabBarIcon: tabIcon('target') }}
       />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ tabBarIcon: tabIcon('user') }}
+      />
     </Tab.Navigator>
   );
 };
@@ -83,6 +91,16 @@ const AppNavigator = () => {
         name="Chat"
         component={ChatScreen}
         options={{ animation: reduced ? 'none' : 'slide_from_bottom' }}
+      />
+      <Stack.Screen
+        name="EditName"
+        component={EditNameScreen}
+        options={{ animation: reduced ? 'none' : 'default' }}
+      />
+      <Stack.Screen
+        name="ChangePassword"
+        component={ChangePasswordScreen}
+        options={{ animation: reduced ? 'none' : 'default' }}
       />
     </Stack.Navigator>
   );

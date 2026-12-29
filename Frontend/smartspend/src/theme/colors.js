@@ -30,6 +30,19 @@ const colors = {
   danger: '#E88474', // over a limit, errors
   dangerSoft: '#3A2529',
 
+  // Chart identity: one fixed colour per spending category, never reused for meaning.
+  // Lightness, chroma and colour-blind separation were checked against surface.
+  categories: {
+    Food: '#D37000',
+    Bills: '#769BE5',
+    Shopping: '#E36D94',
+    Healthcare: '#0E936B',
+    Fuel: '#7D6B08',
+    Entertainment: '#7459AB',
+    Travel: '#A04148',
+  },
+  categoryOther: '#7A6F84',
+
   overlay: 'rgba(10, 8, 12, 0.6)', // scrim behind bottom sheets
 };
 
