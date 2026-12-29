@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,8 +6,6 @@ import {
   StyleSheet,
   RefreshControl,
 } from 'react-native';
-import Toast from 'react-native-toast-message';
-import { useAuth } from '../context/AuthContext';
 import { getAllBudgetsApi } from '../api/budgets';
 import AddButton from '../components/AddButton';
 import Badge from '../components/Badge';
@@ -22,27 +20,13 @@ import ScreenHeader from '../components/ScreenHeader';
 import Section from '../components/Section';
 import Skeleton from '../components/Skeleton';
 import Summary from '../components/Summary';
+import useLoad from '../hooks/useLoad';
 import { colors, layout, spacing, type } from '../theme';
-import { formatMoney } from '../utils/format';
+import { formatMoney, formatMonthYear } from '../utils/format';
 
-// The list's value until a load succeeds, so a failed load isn't shown as an empty list.
-const NOT_LOADED = [];
-
-const MONTH_FILTERS = [
-  'All',
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+// "December 2026" for a budget's month.
+const monthOf = budget =>
+  formatMonthYear(new Date(budget.year, budget.month - 1, 1));
 
 // Status word and tone: sage, then amber, then coral as the budget fills.
 const getStatus = pct => {
@@ -79,37 +63,22 @@ const BudgetRow = ({ budget, pct, divider }) => {
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 const BudgetsScreen = ({ navigation }) => {
-  const { token } = useAuth();
-  const [budgets, setBudgets] = useState(NOT_LOADED);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [monthFilter, setMonthFilter] = useState('All');
+  const { data, loading, refreshing, refresh } = useLoad(getAllBudgetsApi);
+  const [monthFilter, setMonthFilter] = useState(null);
+  const budgets = data || [];
 
-  const fetchBudgets = useCallback(
-    async (isRefresh = false) => {
-      if (isRefresh) setRefreshing(true);
-      try {
-        const result = await getAllBudgetsApi(token);
-        setBudgets(result);
-      } catch {
-        Toast.show({ type: 'error', text1: 'Failed to load budgets' });
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [token],
-  );
-
-  useEffect(() => {
-    fetchBudgets();
-  }, [fetchBudgets]);
-
-  const filtered = budgets.filter(b => {
-    if (monthFilter === 'All') return true;
-    const idx = MONTH_FILTERS.indexOf(monthFilter);
-    return b.month === idx;
-  });
+  // Only months that have budgets, newest first. This month is always offered and shown first.
+  const thisMonth = formatMonthYear(new Date());
+  const months = [
+    ...new Set([
+      thisMonth,
+      ...[...budgets]
+        .sort((x, y) => y.year - x.year || y.month - x.month)
+        .map(monthOf),
+    ]),
+  ];
+  const month = months.includes(monthFilter) ? monthFilter : thisMonth;
+  const filtered = budgets.filter(b => monthOf(b) === month);
 
   const totalBudget = filtered.reduce((s, b) => s + Number(b.monthlyLimit), 0);
   const totalSpent = filtered.reduce((s, b) => s + Number(b.amountSpent), 0);
@@ -124,7 +93,7 @@ const BudgetsScreen = ({ navigation }) => {
   const overallPct = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
   const overallStatus = getStatus(overallPct);
 
-  if (loading || budgets === NOT_LOADED) {
+  if (loading || !data) {
     return (
       <Screen tab>
         <ScreenHeader title="Budgets" />
@@ -134,7 +103,7 @@ const BudgetsScreen = ({ navigation }) => {
           <Section>
             <ErrorState
               title="Couldn't load your budgets"
-              onRetry={() => fetchBudgets(true)}
+              onRetry={refresh}
               retrying={refreshing}
             />
           </Section>
@@ -151,7 +120,7 @@ const BudgetsScreen = ({ navigation }) => {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => fetchBudgets(true)}
+            onRefresh={refresh}
             tintColor={colors.accent}
             colors={[colors.accent]}
             progressBackgroundColor={colors.surface}
@@ -160,7 +129,7 @@ const BudgetsScreen = ({ navigation }) => {
       >
         <ScreenHeader title="Budgets" />
         <Summary
-          label={monthFilter !== 'All' ? `Spent in ${monthFilter}` : 'Spent'}
+          label={`Spent in ${month}`}
           value={totalSpent}
           tone={overallPct >= 100 ? 'expense' : 'default'}
           meta={`of ${formatMoney(totalBudget)} budgeted`}
@@ -180,8 +149,8 @@ const BudgetsScreen = ({ navigation }) => {
             {
               key: 'month',
               label: 'Month',
-              value: monthFilter,
-              options: MONTH_FILTERS,
+              value: month,
+              options: months,
               onChange: setMonthFilter,
             },
           ]}
@@ -192,12 +161,8 @@ const BudgetsScreen = ({ navigation }) => {
             {filtered.length === 0 ? (
               <EmptyState
                 icon="wallet"
-                title="No budgets found"
-                message={
-                  monthFilter !== 'All'
-                    ? 'Try a different month.'
-                    : 'Tap Add and ask the assistant to set one up.'
-                }
+                title={`No budgets for ${month}`}
+                message="Tap Add and ask the assistant to set one up."
               />
             ) : (
               filtered.map((budget, index) => {

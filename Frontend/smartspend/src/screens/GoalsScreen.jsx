@@ -1,107 +1,110 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { ScrollView, StyleSheet, RefreshControl } from 'react-native';
-import Toast from 'react-native-toast-message';
-import { useAuth } from '../context/AuthContext';
+import React, { useState } from 'react';
+import {
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { getAllSavingGoalsApi } from '../api/savingGoals';
 import AddButton from '../components/AddButton';
-import Badge from '../components/Badge';
+import Amount from '../components/Amount';
+import ProgressRing from '../components/charts/ProgressRing';
+import Divider from '../components/Divider';
 import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
 import FadeIn from '../components/FadeIn';
 import FilterBar from '../components/FilterBar';
-import MeterRow from '../components/MeterRow';
 import Screen from '../components/Screen';
 import ScreenHeader from '../components/ScreenHeader';
 import Section from '../components/Section';
 import Skeleton from '../components/Skeleton';
-import { colors, layout } from '../theme';
+import useLoad from '../hooks/useLoad';
+import { colors, layout, spacing, type } from '../theme';
 import { formatMoney, formatMonthYear, parseLocalDate } from '../utils/format';
 
-// The list's value until a load succeeds, so a failed load isn't shown as an empty list.
-const NOT_LOADED = [];
+const RING = 64;
 
 const FILTERS = ['All', 'In Progress', 'Completed'];
 
 const formatDeadline = value => {
   const date = parseLocalDate(value);
-  return date ? `By ${formatMonthYear(date)}` : 'No target date';
+  return date ? `by ${formatMonthYear(date)}` : 'no target date';
+};
+
+const rank = goal => {
+  const pct = Number(goal.completionPercentage) || 0;
+  return pct >= 100 ? -1 : pct;
 };
 
 // ─── Goal row ────────────────────────────────────────────────────────────────
 
 const GoalRow = ({ goal, divider }) => {
   const pct = Number(goal.completionPercentage) || 0;
-  const shownPct = Math.min(Math.max(pct, 0), 100);
   const remaining = Number(goal.targetAmount) - Number(goal.currentAmount);
-
   const done = remaining <= 0;
 
   return (
-    <MeterRow
-      divider={divider}
-      title={goal.title}
-      badge={
-        <Badge
-          label={done ? 'Completed' : `${shownPct.toFixed(0)}%`}
-          tone={done ? 'success' : 'neutral'}
-        />
-      }
-      value={goal.currentAmount}
-      total={goal.targetAmount}
-      aside={done ? undefined : `${formatMoney(remaining)} left`}
-      pct={shownPct}
-      tone={done ? 'success' : 'accent'}
-      footer={formatDeadline(goal.deadline)}
-      accessibilityLabel={`${goal.title}, ${shownPct.toFixed(
-        0,
-      )}% saved, ${formatMoney(goal.currentAmount)} of ${formatMoney(
-        goal.targetAmount,
-      )}`}
-    />
+    <View>
+      {divider && <Divider style={styles.inset} />}
+      <View
+        style={styles.row}
+        accessible
+        accessibilityLabel={`${goal.title}, ${Math.floor(
+          pct,
+        )}% saved, ${formatMoney(goal.currentAmount)} of ${formatMoney(
+          goal.targetAmount,
+        )}`}
+      >
+        <ProgressRing value={pct} size={RING} />
+        <View style={styles.text}>
+          <Text style={styles.title} numberOfLines={2}>
+            {goal.title}
+          </Text>
+          <Text style={styles.saved}>
+            <Amount value={goal.currentAmount} />
+            {` of ${formatMoney(goal.targetAmount)}`}
+          </Text>
+          <Text style={styles.note}>
+            {done
+              ? 'Completed'
+              : `${formatMoney(remaining)} to go, ${formatDeadline(
+                  goal.deadline,
+                )}`}
+          </Text>
+        </View>
+      </View>
+    </View>
   );
 };
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 const GoalsScreen = ({ navigation }) => {
-  const { token } = useAuth();
-  const [goals, setGoals] = useState(NOT_LOADED);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const {
+    data,
+    loading,
+    refreshing,
+    refresh: refreshGoals,
+  } = useLoad(getAllSavingGoalsApi);
   const [filter, setFilter] = useState('All');
+  const goals = data || [];
 
-  const fetchGoals = useCallback(
-    async (isRefresh = false) => {
-      if (isRefresh) setRefreshing(true);
-      try {
-        const result = await getAllSavingGoalsApi(token);
-        setGoals(result);
-      } catch {
-        Toast.show({ type: 'error', text1: 'Failed to load goals' });
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [token],
-  );
-
-  useEffect(() => {
-    fetchGoals();
-  }, [fetchGoals]);
-
-  const filtered = goals.filter(g => {
-    if (filter === 'All') return true;
-    if (filter === 'Completed') return Number(g.completionPercentage) >= 100;
-    if (filter === 'In Progress') return Number(g.completionPercentage) < 100;
-    return true;
-  });
+  // Closest to done first, completed ones last.
+  const filtered = goals
+    .filter(g => {
+      if (filter === 'All') return true;
+      if (filter === 'Completed') return Number(g.completionPercentage) >= 100;
+      if (filter === 'In Progress') return Number(g.completionPercentage) < 100;
+      return true;
+    })
+    .sort((a, b) => rank(b) - rank(a) || a.id - b.id);
 
   const completedCount = goals.filter(
     g => Number(g.completionPercentage) >= 100,
   ).length;
 
-  if (loading || goals === NOT_LOADED) {
+  if (loading || !data) {
     return (
       <Screen tab>
         <ScreenHeader title="Saving goals" />
@@ -111,7 +114,7 @@ const GoalsScreen = ({ navigation }) => {
           <Section>
             <ErrorState
               title="Couldn't load your goals"
-              onRetry={() => fetchGoals(true)}
+              onRetry={refreshGoals}
               retrying={refreshing}
             />
           </Section>
@@ -128,7 +131,7 @@ const GoalsScreen = ({ navigation }) => {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => fetchGoals(true)}
+            onRefresh={refreshGoals}
             tintColor={colors.accent}
             colors={[colors.accent]}
             progressBackgroundColor={colors.surface}
@@ -182,6 +185,17 @@ const GoalsScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: layout.listBottomInset },
+  inset: { marginLeft: RING + spacing.md },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  text: { flex: 1, gap: spacing.xxs / 2 },
+  title: { ...type.bodyStrong, color: colors.text },
+  saved: { ...type.amountSm, color: colors.textMuted },
+  note: { ...type.small, color: colors.textSecondary },
 });
 
 export default GoalsScreen;

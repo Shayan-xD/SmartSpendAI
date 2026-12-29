@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,8 +6,6 @@ import {
   StyleSheet,
   RefreshControl,
 } from 'react-native';
-import Toast from 'react-native-toast-message';
-import { useAuth } from '../context/AuthContext';
 import { getAllExpensesApi } from '../api/expenses';
 import AddButton from '../components/AddButton';
 import Amount from '../components/Amount';
@@ -23,6 +21,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import Section from '../components/Section';
 import Skeleton from '../components/Skeleton';
 import Summary from '../components/Summary';
+import useLoad from '../hooks/useLoad';
 import { colors, layout, type } from '../theme';
 import {
   formatMoney,
@@ -30,10 +29,8 @@ import {
   formatPaymentMethod,
   groupByDay,
   needsDecimals,
+  parseLocalDate,
 } from '../utils/format';
-
-// The list's value until a load succeeds, so a failed load isn't shown as an empty list.
-const NOT_LOADED = [];
 
 const PAGE_SIZE = 10;
 
@@ -50,7 +47,7 @@ const CATEGORIES = [
 const DATE_FILTERS = ['All', 'This Month', 'Last Month', 'This Year'];
 
 const isThisMonth = dateStr => {
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
   const now = new Date();
   return (
     d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
@@ -58,7 +55,7 @@ const isThisMonth = dateStr => {
 };
 
 const isLastMonth = dateStr => {
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
   const now = new Date();
   const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   return (
@@ -67,7 +64,7 @@ const isLastMonth = dateStr => {
 };
 
 const isThisYear = dateStr => {
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
   return d.getFullYear() === new Date().getFullYear();
 };
 
@@ -110,34 +107,16 @@ const ExpenseRow = ({ expense, divider, decimals }) => (
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 const ExpensesScreen = ({ navigation }) => {
-  const { token } = useAuth();
-  const [expenses, setExpenses] = useState(NOT_LOADED);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const { data, loading, refreshing, refresh } = useLoad(getAllExpensesApi);
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState('All');
   const [page, setPage] = useState(1);
+  const expenses = data || [];
 
-  const fetchExpenses = useCallback(
-    async (isRefresh = false) => {
-      if (isRefresh) setRefreshing(true);
-      try {
-        const result = await getAllExpensesApi(token);
-        setExpenses(result);
-        setPage(1);
-      } catch {
-        Toast.show({ type: 'error', text1: 'Failed to load expenses' });
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [token],
-  );
-
-  useEffect(() => {
-    fetchExpenses();
-  }, [fetchExpenses]);
+  const refreshExpenses = () => {
+    setPage(1);
+    refresh();
+  };
 
   const filtered = expenses.filter(e => {
     const catMatch =
@@ -170,7 +149,7 @@ const ExpensesScreen = ({ navigation }) => {
 
   const decimals = needsDecimals(paginated.map(e => e.amount));
 
-  if (loading || expenses === NOT_LOADED) {
+  if (loading || !data) {
     return (
       <Screen tab>
         <ScreenHeader title="Expenses" />
@@ -180,7 +159,7 @@ const ExpensesScreen = ({ navigation }) => {
           <Section>
             <ErrorState
               title="Couldn't load your expenses"
-              onRetry={() => fetchExpenses(true)}
+              onRetry={refreshExpenses}
               retrying={refreshing}
             />
           </Section>
@@ -197,7 +176,7 @@ const ExpensesScreen = ({ navigation }) => {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => fetchExpenses(true)}
+            onRefresh={refreshExpenses}
             tintColor={colors.accent}
             colors={[colors.accent]}
             progressBackgroundColor={colors.surface}
