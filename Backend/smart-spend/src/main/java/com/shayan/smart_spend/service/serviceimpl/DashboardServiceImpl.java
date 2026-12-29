@@ -3,17 +3,18 @@ package com.shayan.smart_spend.service.serviceimpl;
 import com.shayan.smart_spend.api.response.BudgetOverviewResponse;
 import com.shayan.smart_spend.api.response.BudgetResponse;
 import com.shayan.smart_spend.api.response.CategorySpendingResponse;
+import com.shayan.smart_spend.api.response.DailySpendingResponse;
+import com.shayan.smart_spend.api.response.DashboardInsightsResponse;
 import com.shayan.smart_spend.api.response.DashboardResponse;
-import com.shayan.smart_spend.api.response.ExpenseResponse;
 import com.shayan.smart_spend.api.response.FinancialSummaryResponse;
-import com.shayan.smart_spend.api.response.IncomeResponse;
+import com.shayan.smart_spend.api.response.MonthTotalsResponse;
 import com.shayan.smart_spend.api.response.RecentTransactionResponse;
 import com.shayan.smart_spend.api.response.SavingGoalAnalysisResponse;
+import com.shayan.smart_spend.repository.ExpenseRepository;
+import com.shayan.smart_spend.repository.IncomeRepository;
 import com.shayan.smart_spend.service.BudgetService;
 import com.shayan.smart_spend.service.DashboardService;
-import com.shayan.smart_spend.service.ExpenseService;
 import com.shayan.smart_spend.service.FinancialAnalysisService;
-import com.shayan.smart_spend.service.IncomeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,9 +23,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Implementation of {@link DashboardService}.
@@ -41,10 +45,17 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class DashboardServiceImpl implements DashboardService {
 
+    /**
+     * Time zone used to decide which day and month it is, wherever the server runs.
+     */
+    private static final ZoneId USER_ZONE = ZoneId.of("Asia/Karachi");
+
+    private static final int HISTORY_MONTHS = 6;
+
     private final FinancialAnalysisService financialAnalysisService;
     private final BudgetService budgetService;
-    private final ExpenseService expenseService;
-    private final IncomeService incomeService;
+    private final ExpenseRepository expenseRepository;
+    private final IncomeRepository incomeRepository;
 
     /**
      * {@inheritDoc}
@@ -58,7 +69,7 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public DashboardResponse getDashboard(Long userId) {
 
-        YearMonth currentMonth = YearMonth.now();
+        YearMonth currentMonth = YearMonth.now(USER_ZONE);
 
         LocalDate startDate = currentMonth.atDay(1);
         LocalDate endDate = currentMonth.atEndOfMonth();
@@ -170,41 +181,29 @@ public class DashboardServiceImpl implements DashboardService {
         List<RecentTransactionResponse> transactions =
                 new ArrayList<>();
 
-        List<ExpenseResponse> expenses =
-                expenseService.getAllExpenses(userId);
-
-        transactions.addAll(
-                expenses.stream()
-                        .map(expense ->
-                                new RecentTransactionResponse(
-                                        expense.id(),
-                                        expense.title(),
-                                        expense.amount(),
-                                        expense.expenseDate(),
-                                        "EXPENSE",
-                                        expense.categoryName()
-                                )
+        expenseRepository.findTop5ByUserIdOrderByExpenseDateDescIdDesc(userId)
+                .forEach(expense -> transactions.add(
+                        new RecentTransactionResponse(
+                                expense.getId(),
+                                expense.getTitle(),
+                                expense.getAmount(),
+                                expense.getExpenseDate(),
+                                "EXPENSE",
+                                expense.getCategory().getName()
                         )
-                        .toList()
-        );
+                ));
 
-        List<IncomeResponse> incomes =
-                incomeService.getAllIncomes(userId);
-
-        transactions.addAll(
-                incomes.stream()
-                        .map(income ->
-                                new RecentTransactionResponse(
-                                        income.id(),
-                                        income.source(),
-                                        income.amount(),
-                                        income.incomeDate(),
-                                        "INCOME",
-                                        null
-                                )
+        incomeRepository.findTop5ByUserIdOrderByIncomeDateDescIdDesc(userId)
+                .forEach(income -> transactions.add(
+                        new RecentTransactionResponse(
+                                income.getId(),
+                                income.getSource(),
+                                income.getAmount(),
+                                income.getIncomeDate(),
+                                "INCOME",
+                                null
                         )
-                        .toList()
-        );
+                ));
 
         return transactions.stream()
                 .sorted(
@@ -243,5 +242,100 @@ public class DashboardServiceImpl implements DashboardService {
                         2,
                         RoundingMode.HALF_UP
                 );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DashboardInsightsResponse getInsights(Long userId) {
+
+        LocalDate today = LocalDate.now(USER_ZONE);
+        YearMonth currentMonth = YearMonth.from(today);
+        YearMonth previousMonth = currentMonth.minusMonths(1);
+
+        List<MonthTotalsResponse> history = getHistory(userId, currentMonth);
+        MonthTotalsResponse current = history.getLast();
+        MonthTotalsResponse previous = history.get(history.size() - 2);
+
+        List<DailySpendingResponse> daily = expenseRepository
+                .getDailyTotals(
+                        userId,
+                        previousMonth.atDay(1),
+                        currentMonth.atEndOfMonth()
+                )
+                .stream()
+                .map(row -> new DailySpendingResponse((LocalDate) row[0], (BigDecimal) row[1]))
+                .toList();
+
+        BigDecimal savingsRateChange =
+                current.savingsRate() == null || previous.savingsRate() == null
+                        ? null
+                        : current.savingsRate().subtract(previous.savingsRate());
+
+        return new DashboardInsightsResponse(
+                today,
+                incomeRepository.sumAllIncome(userId)
+                        .subtract(expenseRepository.sumAllExpenses(userId)),
+                current,
+                previous,
+                percentageChange(current.income(), previous.income()),
+                percentageChange(current.expenses(), previous.expenses()),
+                savingsRateChange,
+                history,
+                daily.stream()
+                        .filter(day -> YearMonth.from(day.date()).equals(currentMonth))
+                        .toList(),
+                daily.stream()
+                        .filter(day -> YearMonth.from(day.date()).equals(previousMonth))
+                        .toList()
+        );
+    }
+
+    /**
+     * Totals the last six months, oldest first. Months without records are zero.
+     */
+    private List<MonthTotalsResponse> getHistory(Long userId, YearMonth currentMonth) {
+
+        YearMonth firstMonth = currentMonth.minusMonths(HISTORY_MONTHS - 1L);
+        LocalDate startDate = firstMonth.atDay(1);
+        LocalDate endDate = currentMonth.atEndOfMonth();
+
+        Map<YearMonth, BigDecimal> income =
+                byMonth(incomeRepository.getMonthlyTotals(userId, startDate, endDate));
+        Map<YearMonth, BigDecimal> expenses =
+                byMonth(expenseRepository.getMonthlyTotals(userId, startDate, endDate));
+
+        List<MonthTotalsResponse> history = new ArrayList<>();
+        for (YearMonth month = firstMonth; !month.isAfter(currentMonth); month = month.plusMonths(1)) {
+            BigDecimal earned = income.getOrDefault(month, BigDecimal.ZERO);
+            BigDecimal spent = expenses.getOrDefault(month, BigDecimal.ZERO);
+            BigDecimal net = earned.subtract(spent);
+
+            history.add(new MonthTotalsResponse(
+                    month.getYear(),
+                    month.getMonthValue(),
+                    earned,
+                    spent,
+                    net,
+                    earned.signum() > 0 ? calculatePercentage(net, earned) : null
+            ));
+        }
+        return history;
+    }
+
+    private static Map<YearMonth, BigDecimal> byMonth(List<Object[]> rows) {
+        Map<YearMonth, BigDecimal> totals = new HashMap<>();
+        rows.forEach(row -> totals.put(
+                YearMonth.of((Integer) row[0], (Integer) row[1]),
+                (BigDecimal) row[2]
+        ));
+        return totals;
+    }
+
+    private BigDecimal percentageChange(BigDecimal current, BigDecimal previous) {
+        return previous.signum() > 0
+                ? calculatePercentage(current.subtract(previous), previous)
+                : null;
     }
 }

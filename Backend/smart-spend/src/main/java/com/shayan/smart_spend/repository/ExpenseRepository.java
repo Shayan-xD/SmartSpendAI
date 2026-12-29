@@ -2,6 +2,7 @@ package com.shayan.smart_spend.repository;
 
 import com.shayan.smart_spend.entity.ExpenseEntity;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -25,6 +26,86 @@ public interface ExpenseRepository extends JpaRepository<ExpenseEntity, Long> {
      * @return list of user's expenses
      */
     List<ExpenseEntity> findByUserId(Long userId);
+
+    /**
+     * Retrieves all expenses belonging to a user with their categories, newest first.
+     *
+     * @param userId unique identifier of the user
+     * @return list of user's expenses
+     */
+    @EntityGraph(attributePaths = "category")
+    List<ExpenseEntity> findByUserIdOrderByExpenseDateDescIdDesc(Long userId);
+
+    /**
+     * Retrieves a user's five newest expenses with their categories.
+     */
+    @EntityGraph(attributePaths = "category")
+    List<ExpenseEntity> findTop5ByUserIdOrderByExpenseDateDescIdDesc(Long userId);
+
+    /**
+     * Adds up everything a user has ever spent.
+     */
+    @Query("""
+        SELECT COALESCE(SUM(e.amount), 0)
+        FROM ExpenseEntity e
+        WHERE e.user.id = :userId
+        """)
+    BigDecimal sumAllExpenses(@Param("userId") Long userId);
+
+    /**
+     * Totals a user's spending per calendar month.
+     *
+     * @return rows of year, month, amount; months without spending are absent
+     */
+    @Query("""
+        SELECT YEAR(e.expenseDate), MONTH(e.expenseDate), SUM(e.amount)
+        FROM ExpenseEntity e
+        WHERE e.user.id = :userId
+          AND e.expenseDate BETWEEN :startDate AND :endDate
+        GROUP BY YEAR(e.expenseDate), MONTH(e.expenseDate)
+        """)
+    List<Object[]> getMonthlyTotals(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    /**
+     * Totals a user's spending per category and calendar month.
+     *
+     * @return rows of category ID, year, month, amount
+     */
+    @Query("""
+        SELECT e.category.id, YEAR(e.expenseDate), MONTH(e.expenseDate), SUM(e.amount)
+        FROM ExpenseEntity e
+        WHERE e.user.id = :userId
+          AND e.expenseDate BETWEEN :startDate AND :endDate
+        GROUP BY e.category.id, YEAR(e.expenseDate), MONTH(e.expenseDate)
+        """)
+    List<Object[]> getMonthlyCategoryTotals(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    /**
+     * Totals a user's spending per day, oldest first.
+     *
+     * @return rows of date, amount; days without spending are absent
+     */
+    @Query("""
+        SELECT e.expenseDate, SUM(e.amount)
+        FROM ExpenseEntity e
+        WHERE e.user.id = :userId
+          AND e.expenseDate BETWEEN :startDate AND :endDate
+        GROUP BY e.expenseDate
+        ORDER BY e.expenseDate
+        """)
+    List<Object[]> getDailyTotals(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
 
     /**
      * Retrieves an expense by its ID only if it belongs to the specified user.

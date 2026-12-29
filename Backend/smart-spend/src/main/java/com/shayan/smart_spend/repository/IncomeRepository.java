@@ -26,6 +26,39 @@ public interface IncomeRepository extends JpaRepository<IncomeEntity, Long> {
     List<IncomeEntity> findByUserId(Long userId);
 
     /**
+     * Retrieves a user's five newest income records.
+     */
+    List<IncomeEntity> findTop5ByUserIdOrderByIncomeDateDescIdDesc(Long userId);
+
+    /**
+     * Adds up everything a user has ever earned.
+     */
+    @Query("""
+        SELECT COALESCE(SUM(i.amount), 0)
+        FROM IncomeEntity i
+        WHERE i.user.id = :userId
+        """)
+    BigDecimal sumAllIncome(@Param("userId") Long userId);
+
+    /**
+     * Totals a user's income per calendar month.
+     *
+     * @return rows of year, month, amount; months without income are absent
+     */
+    @Query("""
+        SELECT YEAR(i.incomeDate), MONTH(i.incomeDate), SUM(i.amount)
+        FROM IncomeEntity i
+        WHERE i.user.id = :userId
+          AND i.incomeDate BETWEEN :startDate AND :endDate
+        GROUP BY YEAR(i.incomeDate), MONTH(i.incomeDate)
+        """)
+    List<Object[]> getMonthlyTotals(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    /**
      * Retrieves an income record belonging to a specific user.
      *
      * @param id unique identifier of the income record

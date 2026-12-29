@@ -6,6 +6,7 @@ import com.shayan.smart_spend.api.response.BudgetResponse;
 import com.shayan.smart_spend.entity.BudgetEntity;
 import com.shayan.smart_spend.entity.CategoryEntity;
 import com.shayan.smart_spend.entity.UserEntity;
+import com.shayan.smart_spend.exception.ConflictException;
 import com.shayan.smart_spend.exception.ResourceNotFoundException;
 import com.shayan.smart_spend.mapper.BudgetMapper;
 import com.shayan.smart_spend.repository.BudgetRepository;
@@ -20,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Implementation of {@link BudgetService}.
@@ -92,10 +95,10 @@ public class BudgetServiceImpl implements BudgetService {
 
         getUser(userId);
 
-        return budgetRepository.findByUserId(userId)
-                .stream()
-                .map(this::buildBudgetResponse)
-                .toList();
+        return buildBudgetResponses(
+                userId,
+                budgetRepository.findByUserIdOrderByYearDescMonthDescIdAsc(userId)
+        );
     }
 
     /**
@@ -109,15 +112,14 @@ public class BudgetServiceImpl implements BudgetService {
     ) {
         getUser(userId);
 
-        return budgetRepository
-                .findByUserIdAndMonthAndYear(
+        return buildBudgetResponses(
+                userId,
+                budgetRepository.findByUserIdAndMonthAndYear(
                         userId,
                         month,
                         year
                 )
-                .stream()
-                .map(this::buildBudgetResponse)
-                .toList();
+        );
     }
 
     /**
@@ -195,6 +197,49 @@ public class BudgetServiceImpl implements BudgetService {
     }
 
     /**
+     * Builds responses for several budgets, reading all their spending with one query.
+     */
+    private List<BudgetResponse> buildBudgetResponses(
+            Long userId,
+            List<BudgetEntity> budgets
+    ) {
+        if (budgets.isEmpty()) {
+            return List.of();
+        }
+
+        List<YearMonth> months = budgets.stream()
+                .map(budget -> YearMonth.of(budget.getYear(), budget.getMonth()))
+                .sorted()
+                .toList();
+
+        Map<String, BigDecimal> spent = new HashMap<>();
+        expenseRepository
+                .getMonthlyCategoryTotals(
+                        userId,
+                        months.getFirst().atDay(1),
+                        months.getLast().atEndOfMonth()
+                )
+                .forEach(row -> spent.put(
+                        spendingKey((Long) row[0], (Integer) row[1], (Integer) row[2]),
+                        (BigDecimal) row[3]
+                ));
+
+        return budgets.stream()
+                .map(budget -> toResponse(
+                        budget,
+                        spent.getOrDefault(
+                                spendingKey(budget.getCategory().getId(), budget.getYear(), budget.getMonth()),
+                                BigDecimal.ZERO
+                        )
+                ))
+                .toList();
+    }
+
+    private static String spendingKey(Long categoryId, Integer year, Integer month) {
+        return categoryId + ":" + year + ":" + month;
+    }
+
+    /**
      * Builds a budget response containing the calculated
      * spending and remaining amounts.
      *
@@ -228,6 +273,13 @@ public class BudgetServiceImpl implements BudgetService {
             amountSpent = BigDecimal.ZERO;
         }
 
+        return toResponse(budget, amountSpent);
+    }
+
+    private BudgetResponse toResponse(
+            BudgetEntity budget,
+            BigDecimal amountSpent
+    ) {
         BigDecimal remainingAmount =
                 budget.getMonthlyLimit()
                         .subtract(amountSpent);
@@ -322,7 +374,7 @@ public class BudgetServiceImpl implements BudgetService {
                         year
                 )) {
 
-            throw new RuntimeException(
+            throw new ConflictException(
                     "Budget already exists for this category and month."
             );
         }

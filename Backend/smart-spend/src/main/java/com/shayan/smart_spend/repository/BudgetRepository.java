@@ -1,6 +1,7 @@
 package com.shayan.smart_spend.repository;
 
 import com.shayan.smart_spend.entity.BudgetEntity;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -22,6 +23,15 @@ public interface BudgetRepository extends JpaRepository<BudgetEntity, Long> {
     List<BudgetEntity> findByUserId(Long userId);
 
     /**
+     * Retrieves all budgets belonging to a user with their categories, newest month first.
+     *
+     * @param userId unique identifier of the user
+     * @return list of user's budgets
+     */
+    @EntityGraph(attributePaths = "category")
+    List<BudgetEntity> findByUserIdOrderByYearDescMonthDescIdAsc(Long userId);
+
+    /**
      * Retrieves a budget belonging to a specific user.
      *
      * @param id unique identifier of the budget
@@ -41,6 +51,7 @@ public interface BudgetRepository extends JpaRepository<BudgetEntity, Long> {
      * @param year budget year
      * @return list of budgets
      */
+    @EntityGraph(attributePaths = "category")
     List<BudgetEntity> findByUserIdAndMonthAndYear(
             Long userId,
             Integer month,

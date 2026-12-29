@@ -1,5 +1,6 @@
 package com.shayan.smart_spend.controller;
 
+import com.shayan.smart_spend.api.response.DashboardInsightsResponse;
 import com.shayan.smart_spend.api.response.DashboardResponse;
 import com.shayan.smart_spend.security.CurrentUserId;
 import com.shayan.smart_spend.service.DashboardService;
@@ -36,5 +37,18 @@ public class DashboardController {
         return ResponseEntity.ok(
                 dashboardService.getDashboard(userId)
         );
+    }
+
+    /**
+     * Retrieves the figures behind the dashboard's headline numbers and charts.
+     *
+     * @param userId ID of the authenticated user, taken from the JWT
+     * @return totals, month-on-month changes, six-month history and daily spending
+     */
+    @GetMapping("/insights")
+    public ResponseEntity<DashboardInsightsResponse> getInsights(
+            @CurrentUserId Long userId
+    ) {
+        return ResponseEntity.ok(dashboardService.getInsights(userId));
     }
 }

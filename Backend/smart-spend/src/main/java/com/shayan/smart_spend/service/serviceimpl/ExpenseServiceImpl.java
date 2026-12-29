@@ -82,7 +82,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         getUser(userId);
 
-        return expenseRepository.findByUserId(userId)
+        return expenseRepository.findByUserIdOrderByExpenseDateDescIdDesc(userId)
                 .stream()
                 .map(expenseMapper::toResponse)
                 .toList();
