@@ -1,6 +1,7 @@
 package com.shayan.smart_spend.entity;
 
 import com.shayan.smart_spend.common.BaseAuditEntity;
+import com.shayan.smart_spend.entity.enumarated.CurrencyCode;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -28,6 +29,14 @@ public class UserEntity extends BaseAuditEntity {
 
     @Column(nullable = false)
     private String password;
+
+    /**
+     * Currency amounts are shown in. Display only; stored amounts are not converted.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 3)
+    @Builder.Default
+    private CurrencyCode currency = CurrencyCode.PKR;
 
     @OneToMany(mappedBy = "user")
     private List<ExpenseEntity> expenses;

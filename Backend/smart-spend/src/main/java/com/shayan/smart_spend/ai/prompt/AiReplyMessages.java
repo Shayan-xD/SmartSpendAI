@@ -1,5 +1,6 @@
 package com.shayan.smart_spend.ai.prompt;
 
+import com.shayan.smart_spend.entity.enumarated.CurrencyCode;
 import com.shayan.smart_spend.api.response.BudgetResponse;
 import com.shayan.smart_spend.api.response.ExpenseResponse;
 import com.shayan.smart_spend.api.response.IncomeResponse;
@@ -109,10 +110,11 @@ public final class AiReplyMessages {
      * @param action   upper-case action name
      * @param data     result data returned by the dispatcher
      * @param language "en" or "roman_ur"
+     * @param currency currency the user wants amounts shown in
      * @return the confirmation, or {@code null} if the action is not a simple one
      *         (the response model writes the reply then)
      */
-    public static String confirmation(String action, Object data, String language) {
+    public static String confirmation(String action, Object data, String language, CurrencyCode currency) {
         if (action.startsWith("DELETE_")) {
             return get(action, language);
         }
@@ -122,13 +124,13 @@ public final class AiReplyMessages {
         }
         return switch (data) {
             case ExpenseResponse e -> template.formatted(
-                    money(e.amount()), e.title() != null ? e.title() : e.categoryName());
-            case IncomeResponse i -> template.formatted(money(i.amount()), i.source());
+                    money(e.amount(), currency), e.title() != null ? e.title() : e.categoryName());
+            case IncomeResponse i -> template.formatted(money(i.amount(), currency), i.source());
             case BudgetResponse b -> template.formatted(
-                    b.categoryName(), money(b.monthlyLimit()), monthYear(b.month(), b.year()));
+                    b.categoryName(), money(b.monthlyLimit(), currency), monthYear(b.month(), b.year()));
             case SavingGoalResponse g -> action.startsWith("CREATE_")
-                    ? template.formatted(g.title(), money(g.targetAmount()))
-                    : template.formatted(g.title(), money(g.currentAmount()), money(g.targetAmount()));
+                    ? template.formatted(g.title(), money(g.targetAmount(), currency))
+                    : template.formatted(g.title(), money(g.currentAmount(), currency), money(g.targetAmount(), currency));
             case null, default -> null;
         };
     }
@@ -141,14 +143,14 @@ public final class AiReplyMessages {
     }
 
     /**
-     * Formats money as "Rs. 1,200" (decimals only when not zero).
+     * Formats money as "Rs. 1,200", with the user's currency symbol (decimals only when not zero).
      */
-    private static String money(BigDecimal amount) {
+    private static String money(BigDecimal amount, CurrencyCode currency) {
         if (amount == null) {
-            return "Rs. 0";
+            return currency.getPrefix() + "0";
         }
         DecimalFormat format = new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US));
-        return "Rs. " + format.format(amount);
+        return currency.getPrefix() + format.format(amount);
     }
 
     /**

@@ -1,5 +1,8 @@
 package com.shayan.smart_spend.ai.service.serviceimpl;
 
+import com.shayan.smart_spend.entity.UserEntity;
+import com.shayan.smart_spend.entity.enumarated.CurrencyCode;
+import com.shayan.smart_spend.repository.UserRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -111,6 +114,11 @@ public class AiServiceImpl implements AiService {
     private final AiConversationService aiConversationService;
 
     /**
+     * Used to look up the currency the user wants amounts shown in.
+     */
+    private final UserRepository userRepository;
+
+    /**
      * Processes a user's natural language financial query through a multi-stage AI pipeline.
      *
      * <p>Execution proceeds through extraction, domain service execution, natural language
@@ -202,11 +210,15 @@ public class AiServiceImpl implements AiService {
         AiActionResult actionResult =
                 aiActionDispatcher.dispatch(userId, aiActionResponse);
 
+        CurrencyCode currency = userRepository.findById(userId)
+                .map(UserEntity::getCurrency)
+                .orElse(CurrencyCode.PKR);
+
         /*
          * STEP 8: Simple create/update/delete successes are confirmed in code.
          */
         String finalResponse = actionResult.status() == AiActionStatus.SUCCESS
-                ? AiReplyMessages.confirmation(actionName, actionResult.data(), language)
+                ? AiReplyMessages.confirmation(actionName, actionResult.data(), language, currency)
                 : null;
         String actionMetadata = null;
 
@@ -260,7 +272,7 @@ public class AiServiceImpl implements AiService {
                 try {
                     finalResponse = chatClient
                             .prompt()
-                            .system(AiResponseSystemPrompt.PROMPT)
+                            .system(AiResponseSystemPrompt.PROMPT.replace("Rs. ", currency.getPrefix()))
                             .user(responseContext)
                             // Includes the model's reasoning tokens, so keep reasoning effort low
                             .options(OpenAiChatOptions.builder()
