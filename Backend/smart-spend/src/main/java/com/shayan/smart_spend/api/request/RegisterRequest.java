@@ -11,11 +11,11 @@ public record RegisterRequest(
         String name,
 
         @NotBlank
-        @Email
+        @Email(message = "must be a valid email address")
         String email,
 
         @NotBlank
-        @Size(min = 8, max = 100)
+        @Size(min = 8, max = 100, message = "must be 8 to 100 characters")
         String password
 
 ) {

@@ -5,6 +5,7 @@ import com.shayan.smart_spend.api.request.ExpenseUpdateRequest;
 import com.shayan.smart_spend.api.response.ExpenseResponse;
 import com.shayan.smart_spend.security.CurrentUserId;
 import com.shayan.smart_spend.service.ExpenseService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,7 +36,7 @@ public class ExpenseController {
     @PostMapping
     public ResponseEntity<ExpenseResponse> createExpense(
             @CurrentUserId Long userId,
-            @RequestBody ExpenseCreateRequest request
+            @Valid @RequestBody ExpenseCreateRequest request
     ) {
         return ResponseEntity.ok(
                 expenseService.createExpense(
@@ -155,7 +156,7 @@ public class ExpenseController {
     public ResponseEntity<ExpenseResponse> updateExpense(
             @CurrentUserId Long userId,
             @PathVariable Long expenseId,
-            @RequestBody ExpenseUpdateRequest request
+            @Valid @RequestBody ExpenseUpdateRequest request
     ) {
         return ResponseEntity.ok(
                 expenseService.updateExpense(

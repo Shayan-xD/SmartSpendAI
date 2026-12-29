@@ -5,6 +5,7 @@ import com.shayan.smart_spend.api.request.IncomeUpdateRequest;
 import com.shayan.smart_spend.api.response.IncomeResponse;
 import com.shayan.smart_spend.security.CurrentUserId;
 import com.shayan.smart_spend.service.IncomeService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,7 +36,7 @@ public class IncomeController {
     @PostMapping
     public ResponseEntity<IncomeResponse> createIncome(
             @CurrentUserId Long userId,
-            @RequestBody IncomeCreateRequest request
+            @Valid @RequestBody IncomeCreateRequest request
     ) {
         return ResponseEntity.ok(
                 incomeService.createIncome(
@@ -135,7 +136,7 @@ public class IncomeController {
     public ResponseEntity<IncomeResponse> updateIncome(
             @CurrentUserId Long userId,
             @PathVariable Long incomeId,
-            @RequestBody IncomeUpdateRequest request
+            @Valid @RequestBody IncomeUpdateRequest request
     ) {
         return ResponseEntity.ok(
                 incomeService.updateIncome(

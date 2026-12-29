@@ -5,6 +5,7 @@ import com.shayan.smart_spend.api.request.BudgetUpdateRequest;
 import com.shayan.smart_spend.api.response.BudgetResponse;
 import com.shayan.smart_spend.security.CurrentUserId;
 import com.shayan.smart_spend.service.BudgetService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,7 +35,7 @@ public class BudgetController {
     @PostMapping
     public ResponseEntity<BudgetResponse> createBudget(
             @CurrentUserId Long userId,
-            @RequestBody BudgetCreateRequest request
+            @Valid @RequestBody BudgetCreateRequest request
     ) {
         return ResponseEntity.ok(
                 budgetService.createBudget(
@@ -141,7 +142,7 @@ public class BudgetController {
     public ResponseEntity<BudgetResponse> updateBudget(
             @CurrentUserId Long userId,
             @PathVariable Long budgetId,
-            @RequestBody BudgetUpdateRequest request
+            @Valid @RequestBody BudgetUpdateRequest request
     ) {
         return ResponseEntity.ok(
                 budgetService.updateBudget(

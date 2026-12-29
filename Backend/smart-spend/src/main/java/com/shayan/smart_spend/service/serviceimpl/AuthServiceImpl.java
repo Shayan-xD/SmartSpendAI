@@ -5,6 +5,7 @@ import com.shayan.smart_spend.api.request.RegisterRequest;
 import com.shayan.smart_spend.api.response.LoginResponse;
 import com.shayan.smart_spend.api.response.UserResponse;
 import com.shayan.smart_spend.entity.UserEntity;
+import com.shayan.smart_spend.exception.ConflictException;
 import com.shayan.smart_spend.mapper.UserMapper;
 import com.shayan.smart_spend.repository.UserRepository;
 import com.shayan.smart_spend.security.JwtService;
@@ -39,8 +40,8 @@ public class AuthServiceImpl implements AuthService {
 
         if (userRepository.existsByEmail(request.email())) {
             log.warn("Registration failed — email already in use: {}", request.email());
-            throw new IllegalArgumentException(
-                    "User with this email already exists"
+            throw new ConflictException(
+                    "An account with this email already exists."
             );
         }
 

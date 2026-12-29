@@ -5,6 +5,7 @@ import com.shayan.smart_spend.api.request.SavingGoalUpdateRequest;
 import com.shayan.smart_spend.api.response.SavingGoalResponse;
 import com.shayan.smart_spend.security.CurrentUserId;
 import com.shayan.smart_spend.service.SavingGoalService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,7 +35,7 @@ public class SavingGoalController {
     @PostMapping
     public ResponseEntity<SavingGoalResponse> createSavingGoal(
             @CurrentUserId Long userId,
-            @RequestBody SavingGoalCreateRequest request
+            @Valid @RequestBody SavingGoalCreateRequest request
     ) {
         return ResponseEntity.ok(
                 savingGoalService.createSavingGoal(
@@ -91,7 +92,7 @@ public class SavingGoalController {
     public ResponseEntity<SavingGoalResponse> updateSavingGoal(
             @CurrentUserId Long userId,
             @PathVariable Long savingGoalId,
-            @RequestBody SavingGoalUpdateRequest request
+            @Valid @RequestBody SavingGoalUpdateRequest request
     ) {
         return ResponseEntity.ok(
                 savingGoalService.updateSavingGoal(
